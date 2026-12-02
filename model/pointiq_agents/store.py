@@ -117,7 +117,8 @@ def finish_run(con, run_id: int, summary: dict, ok: bool = True) -> None:
 # ---------------------------------------------------------------- settings (Agent HQ toggles)
 DEFAULT_SETTINGS = {
     "autopilot_email": "on",          # send approved-kind drafts automatically after the hold window
-    "autopilot_kinds": "outreach,followup,welcome,nudge,referral",
+    "autopilot_kinds": "outreach,followup,welcome,nudge,referral,email_reply,rebook",
+    "weekly_report": "on",           # email the founder a summary every Monday
     "hold_minutes": "60",             # veto window: drafts wait this long in the review queue first
     "daily_send_cap": "25",           # protects your domain's reputation and mailbox limits
     "send_window": "8-17",            # local hours, weekdays only

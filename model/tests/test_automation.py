@@ -155,3 +155,22 @@ def test_e164_normalization():
     assert voice.e164("(916) 555-0100") == "+19165550100"
     assert voice.e164("1-916-555-0100") == "+19165550100"
     assert voice.e164("555-0100") is None
+
+
+def test_inbound_replies_autosend_when_complete_and_not_sensitive(app, con, outbox, monkeypatch):
+    monkeypatch.setenv("BOOKING_URL", "https://cal.example/pointiq")
+    c = app.test_client()
+    c.post("/api/leads", json={"name": "Jo", "email": "jo@state.edu", "org": "State", "level": "NCAA D1", "message": "Interested in a demo"})
+    c.post("/api/leads", json={"name": "Al", "email": "al@x.edu", "org": "X", "level": "NCAA D1", "message": "Can we get a refund on the old plan?"})
+    agents.run_inbox(con)
+    con.execute("UPDATE drafts SET created_at=?", (time.time() - 7200,))
+    autopilot.run_autopilot(con)
+    sent_to = {to for to, _, _ in outbox}
+    assert "jo@state.edu" in sent_to and "al@x.edu" not in sent_to
+    assert any("cal.example/pointiq" in body for to, _, body in outbox if to == "jo@state.edu")
+
+
+def test_weekly_report_emails_the_founder_once(app, con, outbox):
+    assert hq.weekly_report(con, force=True)
+    to, subject, body = outbox[-1]
+    assert to == "founder@example.com" and "PointIQ weekly" in subject and "Open deals" in body

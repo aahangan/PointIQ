@@ -2,7 +2,7 @@
 
 PointIQ is run by one founder and four agents that share one brain. The agents do the repetitive work: triage, drafting, onboarding, lead research, call prep and follow-up. You make the calls only a human should make: what to send, who to talk to, and closing the sale.
 
-**Autopilot with a veto window.** Everything the agents write lands in **Agent HQ → Review queue**. Outreach, follow-ups, welcome emails, nudges and referral asks then send automatically after a hold window (60 minutes by default), on weekdays during business hours, up to a daily cap. You can edit or reject anything before it goes. Replies to people who wrote to you, support answers, and any draft with an unfilled `[placeholder]` always wait for you. When you edit a draft, the agent compares versions and updates its style rules (the learning loop). Turn autopilot off any time in **Agent HQ → Today → Automation**.
+**Autopilot with a veto window.** Everything the agents write lands in **Agent HQ → Review queue**. Outreach, follow-ups, welcome emails, nudges and referral asks then send automatically after a hold window (60 minutes by default), on weekdays during business hours, up to a daily cap. You can edit or reject anything before it goes. Replies to people who wrote in also send automatically when they're complete; billing, refund, legal and support questions, and any draft with an unfilled `[placeholder]`, wait for you. A summary arrives in your inbox every Monday, so you don't need to log in. When you edit a draft, the agent compares versions and updates its style rules (the learning loop). Turn autopilot off any time in **Agent HQ → Today → Automation**.
 
 **Phone.** Calls to your PointIQ number ring your phone, and missed calls become voicemail transcripts in the inbox agent's queue. Leads who choose "Call me" on the demo form and give consent are called back during business hours: Twilio rings you first, announces who it is, and connects you when you press 1. There are no AI cold calls; US law (TCPA) requires prior consent for automated or AI-voice calls to cell phones.
 
@@ -55,6 +55,7 @@ The target for week 2 is 30 advice requests sent, 6+ calls held, 2 founding prog
 | `MAIL_FOOTER` | Your mailing address and business name, appended to every email (required by US commercial-email law) |
 | `SLACK_WEBHOOK_URL` | A Slack DM digest after every agent run, with a link to the review queue |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_NUMBER` | Phone automation. In Twilio: buy a local number, then set its Voice webhook ("A call comes in") to `https://<your-domain>/api/voice/inbound` (HTTP POST) |
+| `BOOKING_URL` | Your Calendly or Cal.com link. Demo requests get an instant reply with it, so calls book themselves |
 | `FOUNDER_PHONE` | Your own phone in `+1XXXXXXXXXX` form; inbound calls and callbacks are connected here |
 | `INBOUND_SECRET` | Generated automatically. Forward replies to the inbox agent by pointing any email-to-webhook service at `POST /api/agents/inbound` with header `X-Inbound-Secret` and JSON `{from, subject, text, message_id}` |
 | `CRON_SECRET` | Generated automatically; lets the scheduled jobs in `render.yaml` run the agents |

@@ -8,7 +8,8 @@ by itself, subject to:
   * no unfilled [placeholders]: those stay for you;
   * never to opted-out contacts, and outreach/follow-ups stop once the person has replied;
   * an opt-out line on every outreach and follow-up.
-Replies to inbound mail and support answers are never auto-sent; they need your facts.
+Replies to people who wrote in auto-send only when the draft is complete (no placeholders)
+and the topic isn't billing, refunds or anything legal; those always wait for the founder.
 """
 from __future__ import annotations
 
@@ -45,6 +46,20 @@ def sent_today(con) -> int:
     return con.execute("SELECT COUNT(*) FROM drafts WHERE status='sent' AND decided_at >= ?", (midnight,)).fetchone()[0]
 
 
+SENSITIVE = ("refund", "chargeback", "cancel", "lawyer", "legal", "complaint", "invoice", "billing", "discount", "contract", "ferpa", "privacy")
+
+
+def reply_is_safe(con, d) -> bool:
+    """Auto-reply only to sales/general mail whose original message isn't about money or legal matters."""
+    if not d["ref"].startswith("msg:"):
+        return False
+    m = con.execute("SELECT label, subject, body FROM messages WHERE id=?", (int(d["ref"].split(":")[1]),)).fetchone()
+    if m is None or m["label"] in ("billing", "support", "do-not-contact"):
+        return False
+    text = (m["subject"] + " " + m["body"] + " " + d["body"]).lower()
+    return not any(w in text for w in SENSITIVE)
+
+
 def blocked_reason(con) -> str | None:
     if get_setting(con, "autopilot_email") != "on":
         return "autopilot is off"
@@ -73,6 +88,9 @@ def run_autopilot(con, force_window: bool = False) -> dict:
         if sent >= room:
             break
         if PLACEHOLDER.search(d["body"]) or PLACEHOLDER.search(d["subject"] or ""):
+            skipped += 1
+            continue
+        if d["kind"] == "email_reply" and not reply_is_safe(con, d):
             skipped += 1
             continue
         contact = con.execute("SELECT * FROM contacts WHERE lower(email)=lower(?) ORDER BY id DESC LIMIT 1", (d["to_addr"],)).fetchone()

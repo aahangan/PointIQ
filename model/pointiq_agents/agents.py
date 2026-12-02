@@ -110,6 +110,9 @@ def run_inbox(con) -> dict:
             "billing": "Hi {first_name},\n\nHappy to help with billing. [Answer]. You can also manage invoices and plans any time under Account → Billing & invoices.\n\n{founder}",
             "needs-reply": "Hi {first_name},\n\n[Reply].\n\n{founder}",
         }
+        booking = __import__("os").environ.get("BOOKING_URL")
+        if booking and label == "sales":  # a booking link makes the reply complete, so it can go out instantly
+            templates["sales"] = templates["sales"].replace("Do you have 20 minutes [day/time options]?", f"Grab any 20-minute slot that works for you here: {booking}")
         fallback = fmt(templates[label], first_name=first_name(m["cname"]))
         body, how = draft_email(con, f"Reply to this {label} email:\nSubject: {m['subject']}\n{m['body']}", fallback)
         if propose(con, "inbox", "email_reply", f"msg:{m['id']}", body, m["from_addr"], "Re: " + (m["subject"] or "your message"), note=f"{label} · {how}"):

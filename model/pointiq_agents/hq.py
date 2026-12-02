@@ -20,6 +20,7 @@ def run_autopilot_and_calls(con) -> dict:
     from .voice import run_callbacks
     email = run_autopilot(con)
     calls = run_callbacks(con)
+    weekly_report(con)
     return {"emails_sent": email.get("sent", 0), "calls_placed": calls.get("calls", 0),
             "email_status": email.get("blocked") or email.get("waiting") or "ok", "call_status": calls.get("blocked") or calls.get("waiting") or "ok"}
 
@@ -192,6 +193,39 @@ def dashboard(con) -> dict:
         "sent_today": _sent_today(con),
         "schedule": SCHEDULE,
     }
+
+
+def weekly_report(con, force: bool = False) -> bool:
+    """Monday-morning summary emailed to the founder, so there's no need to log in to check."""
+    from .autopilot import local_now
+    founder = next((e.strip() for e in os.environ.get("POINTIQ_ADMIN_EMAILS", "").split(",") if e.strip()), None)
+    if not founder or (get_setting(con, "weekly_report") != "on" and not force):
+        return False
+    t = local_now(con)
+    week = t.strftime("%G-W%V")
+    if not force and (t.weekday() != 0 or t.hour < 8 or con.execute("SELECT 1 FROM brain WHERE kind='report_sent' AND key=?", (week,)).fetchone()):
+        return False
+    d = dashboard(con)
+    since = now() - 7 * 86400
+    count = lambda q, *a: con.execute(q, a).fetchone()[0]
+    s = d["sales"]
+    lines = [
+        f"PointIQ — week of {t.strftime('%b %d')}", "",
+        f"Emails sent by the agents: {count('SELECT COUNT(*) FROM drafts WHERE status=? AND decided_at>?', 'sent', since)}",
+        f"Replies received: {count('SELECT COUNT(*) FROM messages WHERE direction=? AND created_at>?', 'in', since)}",
+        f"New signups: {count('SELECT COUNT(*) FROM orgs WHERE created_at>?', since)}",
+        f"Calls connected: {count('SELECT COUNT(*) FROM callbacks WHERE status=? AND created_at>?', 'done', since)}",
+        f"Open deals: {s['open_deals']} (pipeline ${round(s['pipeline_value']):,}) · won {s['won']} · lost {s['lost']}",
+        f"Customers stuck in onboarding: {sum(1 for b in d['onboarding'] if b['health'] == 'red')}",
+        f"Waiting on you (billing, refunds, unclear replies): {d['pending_total']}",
+    ]
+    base = os.environ.get("POINTIQ_BASE_URL", "")
+    if base and d["pending_total"]:
+        lines += ["", f"Only if you want to: {base}/app#hq"]
+    if send_email(founder, f"PointIQ weekly: {s['open_deals']} open deals, {d['pending_total']} waiting on you", "\n".join(lines)):
+        remember(con, "report_sent", week, "\n".join(lines), "autopilot")
+        return True
+    return False
 
 
 def _voice_configured() -> bool:

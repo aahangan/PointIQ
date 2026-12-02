@@ -73,6 +73,8 @@ services:
         sync: false
       - key: TWILIO_NUMBER
         sync: false          # your PointIQ phone number, bought in Twilio
+      - key: BOOKING_URL
+        sync: false          # your Calendly / Cal.com link; demo requests get it instantly
       - key: FOUNDER_PHONE
         sync: false          # your own phone, in +1XXXXXXXXXX form; calls are bridged here
 

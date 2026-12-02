@@ -72,8 +72,11 @@ def ingest_leads(con) -> int:
         con.execute("INSERT INTO messages (direction, account_id, contact_id, from_addr, subject, body, label, external_id, created_at) VALUES ('in', ?, ?, ?, ?, ?, 'sales', ?, ?)",
                     (acc, cid, lead["email"], "Demo request", body, f"lead:{lead['id']}", lead["created_at"]))
         seg = pb.SEGMENT_OF.get(segment, "college")
-        con.execute("INSERT INTO deals (account_id, contact_id, stage, plan, value, score, source, created_at, updated_at) VALUES (?, ?, 'lead', ?, ?, ?, 'website', ?, ?)",
-                    (acc, cid, pb.ICP[seg]["plan"], pb.ICP[seg]["value"], qualify(lead, seg), t, t))
+        deal_id = con.execute("INSERT INTO deals (account_id, contact_id, stage, plan, value, score, source, created_at, updated_at) VALUES (?, ?, 'lead', ?, ?, ?, 'website', ?, ?)",
+                              (acc, cid, pb.ICP[seg]["plan"], pb.ICP[seg]["value"], qualify(lead, seg), t, t)).lastrowid
+        if lead.get("call_pref") == "phone":
+            from .voice import queue_callback
+            queue_callback(con, lead, deal_id)
         n += 1
     return n
 

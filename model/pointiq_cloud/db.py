@@ -57,6 +57,10 @@ def init(con: sqlite3.Connection, attempts: int = 20) -> None:
         try:
             con.execute("PRAGMA journal_mode = WAL")
             con.executescript(SCHEMA)
+            cols = {r[1] for r in con.execute("PRAGMA table_info(leads)")}
+            for col, typ in (("phone", "TEXT"), ("call_pref", "TEXT"), ("call_consent", "INTEGER DEFAULT 0")):
+                if col not in cols:
+                    con.execute(f"ALTER TABLE leads ADD COLUMN {col} {typ}")
             return
         except sqlite3.OperationalError as e:
             if "locked" not in str(e) or i == attempts - 1:

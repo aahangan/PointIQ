@@ -12,7 +12,16 @@ import urllib.request
 from email.message import EmailMessage
 
 from . import agents, llm, playbook as pb
-from .store import init, jload, now, finish_run, recall, remember, rows, start_run
+from .store import DEFAULT_SETTINGS, get_setting, init, jload, now, finish_run, recall, remember, rows, start_run
+
+
+def run_autopilot_and_calls(con) -> dict:
+    from .autopilot import run_autopilot
+    from .voice import run_callbacks
+    email = run_autopilot(con)
+    calls = run_callbacks(con)
+    return {"emails_sent": email.get("sent", 0), "calls_placed": calls.get("calls", 0),
+            "email_status": email.get("blocked") or email.get("waiting") or "ok", "call_status": calls.get("blocked") or calls.get("waiting") or "ok"}
 
 log = logging.getLogger("pointiq.agents")
 
@@ -22,6 +31,7 @@ AGENTS = {
     "marketing": agents.run_marketing,
     "sales": agents.run_sales,
     "handoff": agents.friday_handoff,
+    "autopilot": run_autopilot_and_calls,
 }
 # The schedule each agent follows (also mirrored by render.yaml cron jobs; times are local).
 SCHEDULE = {
@@ -30,6 +40,7 @@ SCHEDULE = {
     "marketing": "07:00 daily: 10 best-fit leads; content scripts on Mondays",
     "sales": "Every hour: call briefs, same-day follow-ups, no-show rebooks",
     "handoff": "Fridays 17:00: top objections → next week's content topics",
+    "autopilot": "Every 15 minutes: sends due drafts and places requested callbacks (business hours)",
 }
 
 
@@ -175,8 +186,22 @@ def dashboard(con) -> dict:
         "funnel": {s: con.execute("SELECT COUNT(*) FROM accounts WHERE status=?", (s,)).fetchone()[0] for s in ("new", "queued", "contacted", "replied", "call", "trial", "customer", "lost", "not_fit")},
         "questions_open": con.execute("SELECT COUNT(*) FROM questions WHERE status='queued'").fetchone()[0],
         "model": llm.configured(), "email": bool(os.environ.get("SMTP_HOST")), "slack": bool(os.environ.get("SLACK_WEBHOOK_URL")),
+        "footer": bool(os.environ.get("MAIL_FOOTER")), "phone": _voice_configured(),
+        "settings": {k: get_setting(con, k) for k in DEFAULT_SETTINGS},
+        "callbacks": rows(con.execute("SELECT id, name, org, status, attempts, created_at FROM callbacks ORDER BY created_at DESC LIMIT 20")),
+        "sent_today": _sent_today(con),
         "schedule": SCHEDULE,
     }
+
+
+def _voice_configured() -> bool:
+    from .voice import configured
+    return configured()
+
+
+def _sent_today(con) -> int:
+    from .autopilot import sent_today
+    return sent_today(con)
 
 
 def digest(con, results: dict) -> str:

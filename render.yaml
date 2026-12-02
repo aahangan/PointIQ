@@ -67,6 +67,14 @@ services:
         sync: false
       - key: MAIL_FOOTER
         sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_NUMBER
+        sync: false          # your PointIQ phone number, bought in Twilio
+      - key: FOUNDER_PHONE
+        sync: false          # your own phone, in +1XXXXXXXXXX form; calls are bridged here
 
   # Agent schedules (UTC). Each job pings the web service, which runs the agent against its database.
   - type: cron
@@ -124,6 +132,18 @@ services:
     buildCommand: "echo ready"
     startCommand: >-
       python -c "import os,urllib.request;r=urllib.request.Request(os.environ['POINTIQ_BASE_URL']+'/api/agents/cron/handoff',method='POST',headers={'X-Cron-Secret':os.environ['CRON_SECRET']});print(urllib.request.urlopen(r,timeout=170).read()[:500])"
+    envVars:
+      - key: POINTIQ_BASE_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService: {type: web, name: pointiq, envVarKey: CRON_SECRET}
+  - type: cron
+    name: pointiq-autopilot            # every 15 minutes: send due drafts, place requested callbacks
+    runtime: python
+    schedule: "*/15 * * * *"
+    buildCommand: "echo ready"
+    startCommand: >-
+      python -c "import os,urllib.request;r=urllib.request.Request(os.environ['POINTIQ_BASE_URL']+'/api/agents/cron/autopilot',method='POST',headers={'X-Cron-Secret':os.environ['CRON_SECRET']});print(urllib.request.urlopen(r,timeout=170).read()[:500])"
     envVars:
       - key: POINTIQ_BASE_URL
         sync: false

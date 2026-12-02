@@ -13,7 +13,7 @@ let brainKind = 'voice_rule';
 
 const TABS = [['today', 'Today'], ['review', 'Review queue'], ['pipeline', 'Pipeline'], ['onboarding', 'Onboarding'], ['marketing', 'Marketing'], ['sales', 'Sales'], ['brain', 'Brain']];
 const KIND_LABEL = { email_reply: 'Inbox reply', followup: 'Follow-up', outreach: 'Ask-for-advice outreach', welcome: 'Welcome email', nudge: 'Onboarding nudge', referral: 'Referral ask', answer: 'Customer answer', content: 'Short-video script', call_brief: 'Call brief', rebook: 'No-show rebook' };
-const AGENT_LABEL = { inbox: 'Inbox agent', delivery: 'Delivery agent', marketing: 'Marketing agent', sales: 'Sales agent', handoff: 'Friday handoff' };
+const AGENT_LABEL = { inbox: 'Inbox agent', delivery: 'Delivery agent', marketing: 'Marketing agent', sales: 'Sales agent', handoff: 'Friday handoff', autopilot: 'Autopilot (email + calls)' };
 const rerender = () => document.dispatchEvent(new Event('pointiq:rerender'));
 const ago = (t) => { if (!t) return 'never'; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 
@@ -103,6 +103,11 @@ export default {
     },
   },
   changes: {
+    setting: async (el) => {
+      const value = el.type === 'checkbox' ? (el.checked ? 'on' : 'off') : el.value;
+      try { await api('/api/hq/settings', { method: 'PATCH', body: { [el.dataset.k]: value } }); toast('Saved'); refresh('dash'); }
+      catch (e) { toast(e.message, 'err'); }
+    },
     'acc-status': async (el) => {
       const reason = el.value === 'not_fit' ? (document.getElementById(`why-${el.dataset.id}`)?.value || 'not a fit') : undefined;
       try { await api(`/api/hq/accounts/${el.dataset.id}`, { method: 'PATCH', body: { status: el.value, reason } }); refresh('accounts', 'dash'); } catch (e) { toast(e.message, 'err'); }
@@ -133,6 +138,7 @@ const VIEW = {
         </div>
         ${d.pending_total ? `<button class="btn btn-primary" data-action="tab" data-t="review">Review ${d.pending_total} draft${d.pending_total === 1 ? '' : 's'}</button>` : '<p class="note">Inbox zero. Nothing waiting for review.</p>'}
       </section>
+      ${automationPanel(d)}
       <section class="split">
         <div class="panel"><h2 class="panel-title">Agents</h2>
           <table class="tbl"><thead><tr><th>Agent</th><th>Last run</th><th>What it did</th><th></th></tr></thead><tbody>
@@ -256,6 +262,32 @@ const VIEW = {
     </section>`;
   },
 };
+
+function automationPanel(d) {
+  const s = d.settings;
+  const emailReady = d.email && d.footer;
+  const emailState = s.autopilot_email !== 'on' ? 'Off — every draft waits for your approval.'
+    : !d.email ? 'Waiting for email setup (SMTP_* on Render).' : !d.footer ? 'Waiting for MAIL_FOOTER (your business name and mailing address — required by law).'
+    : `On — due drafts send automatically after ${s.hold_minutes} minutes, weekdays ${s.send_window.replace('-', ':00–')}:00, up to ${s.daily_send_cap}/day. Sent today: ${d.sent_today}.`;
+  const phoneState = s.auto_callback !== 'on' ? 'Off.' : !d.phone ? 'Waiting for Twilio setup (TWILIO_* and FOUNDER_PHONE on Render).' : 'On — leads who ask for a call are connected to your phone during business hours; calls to your PointIQ number ring you.';
+  return `<section class="panel"><h2 class="panel-title">Automation</h2>
+    <div class="auto-grid">
+      <div><label class="toggle"><input type="checkbox" data-on-change="setting" data-k="autopilot_email"${s.autopilot_email === 'on' ? ' checked' : ''}> <b>Send outreach and follow-ups automatically</b></label>
+        <p class="note">${esc(emailState)}</p>
+        <div class="form-row">
+          <label class="field"><span>Veto window</span><select data-on-change="setting" data-k="hold_minutes">${[15, 30, 60, 120, 240].map((m) => `<option value="${m}"${String(m) === s.hold_minutes ? ' selected' : ''}>${m} min</option>`).join('')}</select></label>
+          <label class="field"><span>Daily cap</span><select data-on-change="setting" data-k="daily_send_cap">${[10, 25, 40, 60].map((m) => `<option${String(m) === s.daily_send_cap ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+          <label class="field"><span>Hours (weekdays)</span><select data-on-change="setting" data-k="send_window">${['7-17', '8-17', '9-16', '8-19'].map((w) => `<option value="${w}"${w === s.send_window ? ' selected' : ''}>${w.replace('-', ':00–')}:00</option>`).join('')}</select></label>
+        </div>
+        <p class="note">Auto-sends: ${esc(s.autopilot_kinds.replace(/,/g, ', '))}. Replies to people who wrote to you and support answers always wait for you. Drafts with [placeholders] wait for you. Opt-outs are honored automatically.</p></div>
+      <div><label class="toggle"><input type="checkbox" data-on-change="setting" data-k="auto_callback"${s.auto_callback === 'on' ? ' checked' : ''}> <b>Call back leads who ask for a call</b></label>
+        <p class="note">${esc(phoneState)}</p>
+        ${d.callbacks.length ? `<table class="tbl"><thead><tr><th>Lead</th><th>Status</th><th class="num">Tries</th></tr></thead><tbody>${d.callbacks.map((c) => `<tr><td>${esc(c.name)} <small>${esc(c.org)}</small></td><td>${esc(c.status)}</td><td class="num">${c.attempts}</td></tr>`).join('')}</tbody></table>` : '<p class="note">No call requests yet.</p>'}
+      </div>
+    </div>
+    ${emailReady ? '' : '<p class="note">Until email is set up, approving a draft copies it for you to send from your own mail.</p>'}
+  </section>`;
+}
 
 function summary(s) {
   return Object.entries(s || {}).filter(([, v]) => typeof v === 'number' && v).map(([k, v]) => `${k.replace(/_/g, ' ')} ${v}`).join(' · ') || 'nothing new';

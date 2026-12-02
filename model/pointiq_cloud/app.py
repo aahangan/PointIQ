@@ -430,9 +430,13 @@ def create_app(database: str | None = None, testing: bool = False) -> Flask:
         if d.get("website"):  # honeypot field humans never see
             return jsonify({"ok": True}), 201
         teams = d.get("teams")
-        con().execute("INSERT INTO leads (name, email, org, role, level, teams, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        call_pref = "phone" if d.get("call_pref") == "phone" else "email"
+        consent = 1 if call_pref == "phone" and d.get("call_consent") in (True, "on", "true", 1, "1") else 0
+        if call_pref == "phone" and (not consent or len(re.sub(r"\D", "", str(d.get("phone", "")))) < 10):
+            raise ApiError(400, "To get a call, add your phone number and check the consent box.")
+        con().execute("INSERT INTO leads (name, email, org, role, level, teams, message, phone, call_pref, call_consent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                       (str(d.get("name", ""))[:80], email, str(d.get("org", ""))[:120], str(d.get("role", ""))[:60], str(d.get("level", ""))[:40],
-                       int(teams) if str(teams or "").isdigit() else None, str(d.get("message", ""))[:2000], db.now()))
+                       int(teams) if str(teams or "").isdigit() else None, str(d.get("message", ""))[:2000], str(d.get("phone", ""))[:30], call_pref, consent, db.now()))
         return jsonify({"ok": True}), 201
 
     # ---------------------------------------------------------------- founder dashboard

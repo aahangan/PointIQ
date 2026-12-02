@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS questions (
   status TEXT NOT NULL DEFAULT 'queued', created_at REAL NOT NULL, answered_at REAL);
 CREATE TABLE IF NOT EXISTS agent_runs (
   id INTEGER PRIMARY KEY, agent TEXT NOT NULL, started_at REAL NOT NULL, finished_at REAL, ok INTEGER, summary TEXT DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS callbacks (
+  id INTEGER PRIMARY KEY, lead_id INTEGER, deal_id INTEGER, name TEXT, org TEXT, phone TEXT NOT NULL,
+  consent_text TEXT NOT NULL, consent_at REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+  call_sid TEXT, attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at REAL, created_at REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_drafts_status ON drafts(status);
 CREATE INDEX IF NOT EXISTS idx_accounts_status ON accounts(status, fit_score);
 CREATE INDEX IF NOT EXISTS idx_messages_status ON messages(status, direction);
@@ -107,3 +112,26 @@ def start_run(con, agent: str) -> int:
 
 def finish_run(con, run_id: int, summary: dict, ok: bool = True) -> None:
     con.execute("UPDATE agent_runs SET finished_at=?, ok=?, summary=? WHERE id=?", (now(), int(ok), json.dumps(summary), run_id))
+
+
+# ---------------------------------------------------------------- settings (Agent HQ toggles)
+DEFAULT_SETTINGS = {
+    "autopilot_email": "on",          # send approved-kind drafts automatically after the hold window
+    "autopilot_kinds": "outreach,followup,welcome,nudge,referral",
+    "hold_minutes": "60",             # veto window: drafts wait this long in the review queue first
+    "daily_send_cap": "25",           # protects your domain's reputation and mailbox limits
+    "send_window": "8-17",            # local hours, weekdays only
+    "auto_callback": "on",            # call back leads who asked for a call (with consent)
+    "timezone": "America/Los_Angeles",
+}
+
+
+def get_setting(con, key: str) -> str:
+    r = con.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return r["value"] if r else DEFAULT_SETTINGS.get(key, "")
+
+
+def set_setting(con, key: str, value: str) -> None:
+    if key not in DEFAULT_SETTINGS:
+        raise ValueError(f"Unknown setting {key}")
+    con.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)[:200]))

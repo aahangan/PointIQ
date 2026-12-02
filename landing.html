@@ -119,6 +119,9 @@
       <label class="field"><span>Your role</span><select name="role"><option>Head coach</option><option>Assistant coach</option><option>Director of operations / analyst</option><option>Club director</option><option>Athletic director</option></select></label>
       <label class="field"><span>Level</span><select name="level"><option>High school</option><option>Club</option><option>NCAA D1</option><option>NCAA D2</option><option>NCAA D3</option><option>NAIA / JUCO</option></select></label>
       <label class="field"><span>Number of teams</span><input name="teams" type="number" min="1" max="200" value="1"></label>
+      <label class="field"><span>How should we reach you?</span><select name="call_pref" id="call-pref"><option value="email">Email me</option><option value="phone">Call me</option></select></label>
+      <label class="field"><span>Phone (for a call)</span><input name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-0100"></label>
+      <label class="l-wide l-consent" id="consent-row" hidden><input type="checkbox" name="call_consent" value="true"> By checking this box, I agree that PointIQ may call me at the number above about my demo request, including using automated technology to connect the call. Consent isn't a condition of purchase.</label>
       <label class="field l-wide"><span>Anything we should know?</span><textarea name="message" rows="3"></textarea></label>
       <label class="l-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
       <button class="btn btn-primary btn-lg" type="submit">Request a demo</button>
@@ -132,6 +135,8 @@
 <script>
   document.querySelector('.l-foot span').textContent = '© ' + new Date().getFullYear() + ' PointIQ';
   const form = document.getElementById('lead-form');
+  const pref = document.getElementById('call-pref'), consentRow = document.getElementById('consent-row');
+  pref.addEventListener('change', () => { consentRow.hidden = pref.value !== 'phone'; form.phone.required = pref.value === 'phone'; consentRow.querySelector('input').required = pref.value === 'phone'; });
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const msg = document.getElementById('lead-msg');
@@ -143,7 +148,7 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
       form.reset();
-      msg.textContent = 'Thanks! We’ll email you within one business day to set up a time.';
+      msg.textContent = data.call_pref === 'phone' ? 'Thanks! We’ll call you during business hours, usually the same day.' : 'Thanks! We’ll email you within one business day to set up a time.';
     } catch (e) { msg.textContent = e.message; }
     btn.disabled = false;
   });

@@ -485,3 +485,4 @@ pre.cmd { background: var(--surface-2); border: 1px solid var(--line-2); border-
 .checklist li.done { color: var(--muted); text-decoration: line-through; }
 .help-fab { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; border: 0; border-radius: 999px; padding: 12px 16px; background: var(--accent); color: var(--accent-ink); font-weight: 600; box-shadow: var(--shadow); cursor: pointer; }
 @media print { .help-fab { display: none; } }
+.auto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }

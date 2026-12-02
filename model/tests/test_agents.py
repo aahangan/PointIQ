@@ -45,7 +45,7 @@ def test_brain_is_seeded_with_playbook(con):
 
 def test_all_agents_run_on_empty_company(con):
     out = hq.run(con, "all")
-    assert set(out) == {"inbox", "delivery", "marketing", "sales"} and not any("error" in v for v in out.values())
+    assert set(out) == {"inbox", "delivery", "marketing", "sales", "autopilot"} and not any("error" in v for v in out.values())
 
 
 def test_website_lead_becomes_crm_deal_and_draft_reply(app, con):

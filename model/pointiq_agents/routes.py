@@ -8,10 +8,10 @@ import io
 import json
 import os
 
-from flask import jsonify, request
+from flask import Response, jsonify, request
 
-from . import agents, hq, playbook as pb
-from .store import init, jload, now, recall, remember, rows
+from . import agents, hq, playbook as pb, voice
+from .store import DEFAULT_SETTINGS, get_setting, init, jload, now, recall, remember, rows, set_setting
 
 ACCOUNT_STATUSES = ("new", "queued", "contacted", "replied", "call", "trial", "customer", "lost", "not_fit")
 DEAL_STAGES = ("lead", "advice_requested", "call_booked", "demo", "trial", "won", "lost")
@@ -56,6 +56,16 @@ def register(app, con, current_user, admins, ApiError):
         if name != "all" and name not in hq.AGENTS:
             raise ApiError(400, "Unknown agent.")
         return jsonify(hq.run(con(), name))
+
+    @app.patch("/api/hq/settings")
+    def hq_settings():
+        founder()
+        d = body()
+        for k, v in d.items():
+            if k not in DEFAULT_SETTINGS:
+                raise ApiError(400, f"Unknown setting {k}.")
+            set_setting(con(), k, str(v))
+        return jsonify({k: get_setting(con(), k) for k in DEFAULT_SETTINGS})
 
     # ------------------------------------------------------------ review queue (human in the loop)
     @app.get("/api/hq/drafts")
@@ -264,6 +274,57 @@ def register(app, con, current_user, admins, ApiError):
         if agent != "all" and agent not in hq.AGENTS:
             raise ApiError(400, "Unknown agent.")
         return jsonify(hq.run(con(), agent))
+
+    # ------------------------------------------------------------ phone (Twilio webhooks, signature-verified)
+    def twilio_checked():
+        url = voice.base_url() + request.full_path.rstrip("?") if voice.base_url() else request.url
+        if not voice.valid_signature(url, request.form.to_dict(), request.headers.get("X-Twilio-Signature", "")):
+            raise ApiError(403, "Invalid signature.")
+        return request.form.to_dict()
+
+    def xml(s):
+        return Response(s, mimetype="text/xml")
+
+    @app.post("/api/voice/inbound")
+    def voice_inbound():
+        twilio_checked()
+        return xml(voice.inbound_twiml())
+
+    @app.post("/api/voice/inbound/after")
+    def voice_after():
+        p = twilio_checked()
+        return xml(voice.after_dial_twiml(p.get("DialCallStatus", "")))
+
+    @app.post("/api/voice/voicemail")
+    def voice_voicemail():
+        voice.save_voicemail(con(), twilio_checked())
+        return xml(voice.twiml())
+
+    def callback_row(cb_id):
+        cb = con().execute("SELECT * FROM callbacks WHERE id=?", (cb_id,)).fetchone()
+        if cb is None:
+            raise ApiError(404, "Unknown callback.")
+        return cb
+
+    @app.post("/api/voice/bridge/<int:cb_id>")
+    def voice_bridge(cb_id):
+        twilio_checked()
+        return xml(voice.bridge_twiml(callback_row(cb_id)))
+
+    @app.post("/api/voice/bridge/<int:cb_id>/connect")
+    def voice_connect(cb_id):
+        p = twilio_checked()
+        cb = callback_row(cb_id)
+        if p.get("Digits") != "1":
+            return xml(voice.twiml(voice.say("Skipped."), "<Hangup/>"))
+        return xml(voice.connect_twiml(cb))
+
+    @app.post("/api/voice/status/<int:cb_id>")
+    def voice_status(cb_id):
+        p = twilio_checked()
+        cb = callback_row(cb_id)
+        voice.update_status(con(), cb_id, p.get("CallStatus", ""), cb["deal_id"])
+        return ("", 204)
 
     # ------------------------------------------------------------ inbound email (forwarded from your mailbox)
     @app.post("/api/agents/inbound")

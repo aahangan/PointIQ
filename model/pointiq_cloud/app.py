@@ -483,4 +483,8 @@ def create_app(database: str | None = None, testing: bool = False) -> Flask:
     def cloud_info():
         return jsonify({"cloud": True, "billing": bool(os.environ.get("STRIPE_SECRET_KEY")), "trial_days": TRIAL_DAYS})
 
+    # The one-person company: inbox, delivery, marketing and sales agents (Agent HQ).
+    from pointiq_agents.routes import register as register_agents
+    register_agents(app, con, current_user, admins, ApiError)
+
     return app

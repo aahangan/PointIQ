@@ -1,6 +1,7 @@
 import { getState, update, team, opponent, activeProfile, hierFit, can } from '../store.js';
 import { esc, pct, pts, rotationStrip, outcomeBars, meter } from '../ui.js';
 import { summarize, bestStart, decisionValues, sourceChip, matchSettings } from './common.js';
+import { onboardingPanel } from '../onboard.js';
 
 export default {
   id: 'overview',
@@ -29,6 +30,7 @@ export default {
           ${[5, 3].map((b) => `<button class="seg-btn${settings.bestOf === b ? ' on' : ''}" data-action="bo" data-b="${b}" aria-pressed="${settings.bestOf === b}">Best of ${b}</button>`).join('')}
         </div>
       </header>
+      ${onboardingPanel()}
 
       <section class="hero-grid">
         <div class="panel hero">

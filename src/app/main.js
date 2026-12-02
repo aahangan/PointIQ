@@ -17,14 +17,16 @@ import model from './views/model.js';
 import recruit from './views/recruit.js';
 import plans from './views/plans.js';
 import account, { namedFresh } from './views/account.js';
+import hq from './views/hq.js';
+import { helpButton, openHelp } from './onboard.js';
 
-const VIEWS = [overview, scout, lineup, match, bench, live, reports, practice, roster, data, seasons, model, recruit, plans, account];
+const VIEWS = [overview, scout, lineup, match, bench, live, reports, practice, roster, data, seasons, model, recruit, plans, account, hq];
 const GROUPS = [
   ['Match day', ['overview', 'scout', 'lineup', 'match', 'bench', 'live']],
   ['Get better', ['reports', 'practice']],
   ['Team data', ['roster', 'data', 'seasons', 'model']],
   ['Recruiting', ['recruit']],
-  ['Account', ['plans', 'account']],
+  ['Account', ['plans', 'account', 'hq']],
 ];
 const byId = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
 let current = 'overview';
@@ -38,7 +40,8 @@ function nav() {
   const s = getState();
   const org = cloud.enabled && cloud.me ? currentOrg() : null;
   const planName = org ? org.plan_name : planByKey(s.plan).name;
-  const links = GROUPS.map(([g, ids]) => `<div class="nav-group"><div class="nav-label">${g}</div>${ids.map((id) => {
+  const visible = (id) => id !== 'hq' || !!cloud.me?.user?.admin; // Agent HQ: founder only
+  const links = GROUPS.map(([g, ids]) => `<div class="nav-group"><div class="nav-label">${g}</div>${ids.filter(visible).map((id) => {
     const v = byId[id];
     const locked = v.feature && !can(v.feature);
     return `<a href="#${id}" class="nav-link${current === id ? ' active' : ''}" ${current === id ? 'aria-current="page"' : ''}>${esc(v.title)}${locked ? '<span class="nav-lock" title="Upgrade to unlock">PRO</span>' : ''}</a>`;
@@ -118,6 +121,9 @@ function render() {
     main.innerHTML = `<header class="page-head"><h1>${esc(v.title)}</h1><p class="lede">${esc(v.lede || '')}</p></header>${lockPanel(v.feature, plan, FEATURE_LABEL[v.feature])}`;
     return;
   }
+  let fab = document.getElementById('help-slot');
+  if (!fab) { fab = document.createElement('div'); fab.id = 'help-slot'; document.body.appendChild(fab); }
+  fab.innerHTML = helpButton();
   try { v.render(main); }
   catch (e) { console.error(e); main.innerHTML = `<div class="panel err"><strong>Couldn't draw this page.</strong><pre>${esc(e.stack || e.message)}</pre>${cloud.me ? '' : '<button class="btn" data-action="reset-demo">Reset demo data</button>'}</div>`; }
 }
@@ -145,6 +151,7 @@ const GLOBAL = {
   },
   'reset-demo': () => { resetDemo(); toast('Demo data restored'); },
   'auth-mode': (el) => { authMode = el.dataset.m; render(); },
+  help: () => openHelp(),
   'export-backup': () => {
     const blob = JSON.stringify(getState(), null, 1);
     const dlg = document.getElementById('dialog');

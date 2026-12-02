@@ -12,7 +12,7 @@ It answers the questions a coaching staff argues about before every match: which
 - **Live model serving.** A Flask API (`/api/fit`, `/api/predict`, `/api/evaluate`) updates opponent strength rally by rally during a match. The front end's live tracker logs every rally and shows the model's win probability.
 - **Coaching tools.** Opponent scouting reports with serve targets, a printable bench card, a practice planner ranked by win-probability value, and shareable post-match reports.
 - **A real SaaS backend.** Accounts, organizations with staff roles (owner, coach, analyst, view-only athlete), synced team data with conflict detection, Stripe subscriptions with signed webhooks, share links, a club director dashboard and a founder metrics dashboard.
-- **Tested.** 33 pytest tests (model, API, accounts, billing, security) plus 24 JavaScript tests.
+- **Tested.** 53 pytest tests (model, API, accounts, billing, security, agents) plus 24 JavaScript tests.
 
 ## Results (simulated seasons)
 
@@ -27,6 +27,20 @@ It answers the questions a coaching staff argues about before every match: which
 **Pre-match rotation odds alone barely beat the score.** Updating opponent strength during the match is what produces a significant improvement. The model also recovers known rotation rates: true weak-rotation side-out 55.0%, estimated 54.6% (80% interval 52.5–56.7%).
 
 <img src="model/reports/demo/calibration.png" alt="Calibration chart: predicted vs observed set-win frequency" width="420">
+
+## Run the business: one founder, four agents
+
+PointIQ is built to be run by one person. Four agents share one brain:
+- **inbox:** triage, replies, follow-ups;
+- **delivery:** onboarding to a first win, in-app answers, referral asks;
+- **marketing:** 10 best-fit leads a day, ask-for-advice outreach, short-video scripts;
+- **sales:** call briefs, call review, mock-call coaching, follow-ups.
+
+Each agent has data equity, a blueprint, a schedule and a sensor. Agents only draft; the founder approves in **Agent HQ**, and every edit teaches them the founder's voice.
+
+- [go-to-market/OPERATING-MANUAL.md](go-to-market/OPERATING-MANUAL.md): the daily routine, week-1 launch plan and connections
+- [go-to-market/PLAYBOOK.md](go-to-market/PLAYBOOK.md): painkillers, outreach scripts, objections, onboarding SOP, the 50-pain market research
+- `model/pointiq_agents/`: the agents (19 tests)
 
 ## Tech stack
 
@@ -126,6 +140,7 @@ src/engine/                    pure math and parsing (no DOM), unit-tested
 src/app/                       UI: store.js (state), ui.js (charts), main.js (router), views/*
 tests/                         engine.test.js + browser runner + node runner
 tools/serve.py                 no-cache dev server
-model/                         Python: pointiq_model (estimation, Markov, evaluation, model API) and pointiq_cloud (accounts, billing, sharing)
+model/                         Python: pointiq_model (estimation, Markov, evaluation, model API), pointiq_cloud (accounts, billing, sharing), pointiq_agents (inbox, delivery, marketing, sales)
+go-to-market/                  operating manual, playbook, target accounts
 landing.html, share.html       marketing site and public shared-report page
 ```

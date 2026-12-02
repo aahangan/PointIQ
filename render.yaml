@@ -40,3 +40,92 @@ services:
         sync: false
       - key: STRIPE_PRICE_CLUB_EXTRA_TEAM
         sync: false
+      # --- agents (see go-to-market/OPERATING-MANUAL.md) ---
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: AGENT_MODEL
+        sync: false
+      - key: POINTIQ_FOUNDER_NAME
+        sync: false
+      - key: POINTIQ_FOUNDER_TITLE
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: INBOUND_SECRET
+        generateValue: true
+      - key: SLACK_WEBHOOK_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_FOOTER
+        sync: false
+
+  # Agent schedules (UTC). Each job pings the web service, which runs the agent against its database.
+  - type: cron
+    name: pointiq-inbox            # 11:00 and 16:00 Pacific
+    runtime: python
+    schedule: "0 0,19 * * *"
+    buildCommand: "echo ready"
+    startCommand: >-
+      python -c "import os,urllib.request;r=urllib.request.Request(os.environ['POINTIQ_BASE_URL']+'/api/agents/cron/inbox',method='POST',headers={'X-Cron-Secret':os.environ['CRON_SECRET']});print(urllib.request.urlopen(r,timeout=170).read()[:500])"
+    envVars:
+      - key: POINTIQ_BASE_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService: {type: web, name: pointiq, envVarKey: CRON_SECRET}
+  - type: cron
+    name: pointiq-delivery            # hourly
+    runtime: python
+    schedule: "15 * * * *"
+    buildCommand: "echo ready"
+    startCommand: >-
+      python -c "import os,urllib.request;r=urllib.request.Request(os.environ['POINTIQ_BASE_URL']+'/api/agents/cron/delivery',method='POST',headers={'X-Cron-Secret':os.environ['CRON_SECRET']});print(urllib.request.urlopen(r,timeout=170).read()[:500])"
+    envVars:
+      - key: POINTIQ_BASE_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService: {type: web, name: pointiq, envVarKey: CRON_SECRET}
+  - type: cron
+    name: pointiq-sales            # hourly
+    runtime: python
+    schedule: "20 * * * *"
+    buildCommand: "echo ready"
+    startCommand: >-
+      python -c "import os,urllib.request;r=urllib.request.Request(os.environ['POINTIQ_BASE_URL']+'/api/agents/cron/sales',method='POST',headers={'X-Cron-Secret':os.environ['CRON_SECRET']});print(urllib.request.urlopen(r,timeout=170).read()[:500])"
+    envVars:
+      - key: POINTIQ_BASE_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService: {type: web, name: pointiq, envVarKey: CRON_SECRET}
+  - type: cron
+    name: pointiq-marketing            # 07:00 Pacific
+    runtime: python
+    schedule: "0 15 * * *"
+    buildCommand: "echo ready"
+    startCommand: >-
+      python -c "import os,urllib.request;r=urllib.request.Request(os.environ['POINTIQ_BASE_URL']+'/api/agents/cron/marketing',method='POST',headers={'X-Cron-Secret':os.environ['CRON_SECRET']});print(urllib.request.urlopen(r,timeout=170).read()[:500])"
+    envVars:
+      - key: POINTIQ_BASE_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService: {type: web, name: pointiq, envVarKey: CRON_SECRET}
+  - type: cron
+    name: pointiq-handoff            # Fridays 17:00 Pacific
+    runtime: python
+    schedule: "0 1 * * 6"
+    buildCommand: "echo ready"
+    startCommand: >-
+      python -c "import os,urllib.request;r=urllib.request.Request(os.environ['POINTIQ_BASE_URL']+'/api/agents/cron/handoff',method='POST',headers={'X-Cron-Secret':os.environ['CRON_SECRET']});print(urllib.request.urlopen(r,timeout=170).read()[:500])"
+    envVars:
+      - key: POINTIQ_BASE_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService: {type: web, name: pointiq, envVarKey: CRON_SECRET}

@@ -464,3 +464,24 @@ pre.cmd { background: var(--surface-2); border: 1px solid var(--line-2); border-
   .plan-block, .report-block, tr { break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* ---------- agent HQ & onboarding ---------- */
+.draft textarea { font: 14px/1.5 var(--body); }
+.deal { border-top: 1px solid var(--line-2); padding: 8px 0; }
+.deal summary { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mini-form { display: flex; gap: 4px; flex-wrap: wrap; }
+.mini-form input { width: 120px !important; padding: 4px 6px !important; }
+.funnel { display: grid; gap: 6px; margin-bottom: 8px; }
+.funnel div { display: grid; grid-template-columns: 120px 1fr 48px; gap: 10px; align-items: center; }
+.funnel i { height: 14px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--w), var(--line-2) var(--w)); }
+.funnel b { font-family: var(--mono); text-align: right; }
+.chatbox { display: grid; gap: 8px; max-height: 340px; overflow-y: auto; padding: 10px; border: 1px solid var(--line-2); border-radius: 8px; margin: 10px 0; background: var(--surface-2); }
+.chat { padding: 8px 10px; border-radius: 8px; max-width: 88%; }
+.chat b { display: block; font-size: 11px; color: var(--muted); }
+.chat.me { justify-self: end; background: var(--accent-soft); }
+.chat.buyer { background: var(--surface); border: 1px solid var(--line); }
+.call-review { margin-top: 12px; border-top: 1px solid var(--line-2); padding-top: 12px; }
+.checklist { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.checklist li.done { color: var(--muted); text-decoration: line-through; }
+.help-fab { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; border: 0; border-radius: 999px; padding: 12px 16px; background: var(--accent); color: var(--accent-ink); font-weight: 600; box-shadow: var(--shadow); cursor: pointer; }
+@media print { .help-fab { display: none; } }

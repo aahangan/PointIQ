@@ -5,7 +5,10 @@ import { getState, update, team } from './store.js';
 import { buildRotations } from '../engine/lineup.js';
 
 export const DEFAULT_URL = 'http://127.0.0.1:5050';
-export const serviceUrl = () => (getState().service?.url || DEFAULT_URL).replace(/\/+$/, '');
+import { cloud } from './cloud.js';
+
+// Signed in to PointIQ Cloud the model API is on the same server; locally it's a separate process.
+export const serviceUrl = () => (cloud.enabled ? '' : (getState().service?.url || DEFAULT_URL).replace(/\/+$/, ''));
 
 export async function call(path, body, { timeout = 60000 } = {}) {
   const ctl = new AbortController();

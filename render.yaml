@@ -1,0 +1,42 @@
+# One-click deploy on Render (render.com → New → Blueprint → this repo).
+services:
+  - type: web
+    name: pointiq
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: pointiq-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: POINTIQ_BASE_URL
+        sync: false          # e.g. https://pointiq.app
+      - key: POINTIQ_ADMIN_EMAILS
+        sync: false          # your email, for the founder dashboard
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_COACH_ANNUAL
+        sync: false
+      - key: STRIPE_PRICE_COACH_SEASON
+        sync: false
+      - key: STRIPE_PRICE_COACH_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_PROGRAM_ANNUAL
+        sync: false
+      - key: STRIPE_PRICE_PROGRAM_SEASON
+        sync: false
+      - key: STRIPE_PRICE_PROGRAM_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_RECRUIT_ANNUAL
+        sync: false
+      - key: STRIPE_PRICE_RECRUIT_SEASON
+        sync: false
+      - key: STRIPE_PRICE_RECRUIT_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_CLUB_ANNUAL
+        sync: false
+      - key: STRIPE_PRICE_CLUB_EXTRA_TEAM
+        sync: false

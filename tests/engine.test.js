@@ -235,3 +235,40 @@ test('rally-log CSV is detected and parsed', () => {
   ok(rows.length === 2, 'invalid won value dropped');
   ok(rows[0].serving === 'us' && rows[1].won === 0 && rows[0].rot_them === 2);
 });
+
+import { reportFromDVW, mergeReports, summarizeReport } from '../src/engine/scout.js';
+import { buildPracticePlan } from '../src/engine/practice.js';
+import { buildMatchSummary } from '../src/app/matches.js';
+
+test('scouting report: counts rallies per rotation and merges matches', () => {
+  const { home, visiting } = demoDVWTeams();
+  const parsed = parseDVW(simulateDVW({ home, visiting, seed: 21 }).text);
+  const rep = reportFromDVW(parsed, 'visiting');
+  const n = rep.rots.reduce((s, r) => s + r.so.n + r.bp.n, 0);
+  ok(n === parsed.rallies.length, `every rally counted once (${n} vs ${parsed.rallies.length})`);
+  const two = mergeReports(rep, reportFromDVW(parseDVW(simulateDVW({ home, visiting, seed: 22 }).text), 'visiting'));
+  ok(two.matches === 2 && two.rots[0].so.n >= rep.rots[0].so.n);
+  const sum = summarizeReport(two);
+  ok(sum.rots.length === 6 && sum.rots.some((r) => r.target), 'serve targets found');
+  for (const r of sum.rots) if (r.target) ok(r.passers[0].shrunk <= r.passers[r.passers.length - 1].shrunk, 'weakest passer first');
+  ok(rep.names['10'] && !rep.names['10'].startsWith('#'), 'names from the roster section');
+});
+
+test('practice plan: fills the session, ranks by value, 10-minute minimum', () => {
+  const priorities = [0.02, 0.01, 0.015, 0.03, 0.005, 0.012].map((v, i) => ({ so: v, bp: v / 2 + (i === 1 ? 0.02 : 0) }));
+  const profile = { so: Array(6).fill(0.6), bp: Array(6).fill(0.4) };
+  const { plan, minutes } = buildPracticePlan({ priorities, profile, minutes: 120, focus: 4 });
+  ok(minutes <= 120 && minutes >= 100, `about 120 minutes, got ${minutes}`);
+  const focus = plan.filter((b) => b.kind === 'focus');
+  ok(focus.length === 4 && focus[0].rot === 3 && focus[0].phase === 'SO', 'top value first (R4 side-out)');
+  ok(focus.every((b) => b.minutes >= 10) && focus[0].minutes >= focus[3].minutes);
+});
+
+test('match summary: set scores, runs and rotation counts from a tracked match', () => {
+  const R = (set, a, b, rotUs, serving, weWon) => ({ set, a, b, rotUs, rotThem: 0, serving, weWon });
+  const rallies = [R(1, 0, 0, 0, 0, true), R(1, 1, 0, 0, 0, true), R(1, 2, 0, 0, 0, false), R(1, 2, 1, 0, 1, true)];
+  const s = buildMatchSummary({ rallies, series: [0.55, 0.6, 0.5, 0.58], breaks: [] }, { opponent: 'X', team: 'Y', preMatch: 0.5 });
+  ok(s.sets[0][0] === 3 && s.sets[0][1] === 1, 'final set score');
+  ok(s.runs.us.len === 2 && s.rot[0].bp.n === 3 && s.rot[0].so.n === 1);
+  ok(Math.abs(Math.abs(s.swings[0].delta) - 0.1) < 1e-9, 'largest swing');
+});

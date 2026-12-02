@@ -1,5 +1,5 @@
-// App state: one JSON document, saved locally, exportable as a backup file.
-// In the hosted product this document maps 1:1 onto a per-program database row.
+// App state: one JSON document per team. In the local demo it lives in this browser; signed in
+// to PointIQ Cloud it syncs to the team's row on the server (see cloud.js).
 
 import { DEMO_TEAM, DEMO_OPPONENT, DEMO_PROSPECTS, demoHistory } from './demo.js';
 import { buildRotations } from '../engine/lineup.js';
@@ -8,11 +8,12 @@ import { recordsToProfile } from '../engine/importers.js';
 import { logit, expit } from '../engine/stats.js';
 import { can as canPlan } from '../engine/plans.js';
 import { DEFAULT_WEIGHTS } from '../engine/scouting.js';
+import { cloud, scheduleSave, hasFeature } from './cloud.js';
 
 const KEY = 'pointiq.v1';
 const listeners = new Set();
 
-function freshState() {
+export function freshState() {
   const team = structuredClone(DEMO_TEAM);
   const history = demoHistory();
   team.history = history;
@@ -51,7 +52,19 @@ function load() {
   } catch { /* storage unavailable: run in memory */ }
   return freshState();
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ } }
+function save() {
+  if (cloud.enabled && cloud.me) { scheduleSave(state); return; }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
+}
+
+// Swap in a whole document (a cloud team load, a conflict refresh, a restored backup).
+export function adoptState(s, { persist = false } = {}) {
+  state = s && s.version === 1 ? s : freshState();
+  state.matches ||= [];
+  fitCache.clear();
+  if (persist) save();
+  listeners.forEach((l) => l(state));
+}
 
 export const getState = () => state;
 export function update(fn, { silent = false } = {}) {
@@ -63,7 +76,7 @@ export const subscribe = (fn) => listeners.add(fn);
 export function resetDemo() { state = freshState(); save(); fitCache.clear(); listeners.forEach((l) => l(state)); }
 export function replaceState(s) { if (s?.version !== 1) throw new Error('Not a PointIQ backup file'); state = s; save(); fitCache.clear(); listeners.forEach((l) => l(state)); }
 
-export const can = (feature) => canPlan(state.plan, feature);
+export const can = (feature) => (cloud.enabled && cloud.me ? hasFeature(feature) : canPlan(state.plan, feature));
 export const team = () => state.teams.find((t) => t.id === state.activeTeam) || state.teams[0];
 export const opponent = () => state.opponents.find((o) => o.id === state.activeOpponent) || null;
 export const playerById = (t, id) => t.players.find((p) => p.id === id);

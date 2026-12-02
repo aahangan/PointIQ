@@ -1,0 +1,150 @@
+<title>PointIQ — Volleyball rotation analytics</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="PointIQ turns your volleyball stats into match-day decisions: which rotation to start in, who to serve, what to practice, and your live chance of winning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="landing.css">
+
+<header class="l-nav">
+  <a class="brand" href="/" aria-label="PointIQ home"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">Point<b>IQ</b></span></a>
+  <nav aria-label="Site"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#clubs">For clubs</a><a href="#faq">FAQ</a></nav>
+  <div class="l-nav-cta"><a class="btn btn-ghost" href="/app">Sign in</a><a class="btn btn-primary" href="/app">Start free trial</a></div>
+</header>
+
+<main>
+  <section class="l-hero">
+    <div class="l-hero-copy">
+      <p class="eyebrow">For volleyball coaches who hate guessing</p>
+      <h1>Know which rotation wins you the match.</h1>
+      <p class="l-lede">PointIQ turns the stats you already keep into match-day decisions: where to start, who to serve, when to call timeout, and what to practice Monday. Every number is a probability you can trust, tested against real results.</p>
+      <div class="l-cta-row"><a class="btn btn-primary btn-lg" href="/app">Start your 14-day free trial</a><a class="btn btn-lg" href="#demo">Book a 20-minute demo</a></div>
+      <p class="note">No card needed. Works with DataVolley files from Hudl / VolleyMetrics and CSV exports from SoloStats, MaxPreps and spreadsheets.</p>
+    </div>
+    <div class="l-shot" aria-label="PointIQ match day summary (example)">
+      <div class="l-shot-bar"><span></span><span></span><span></span><b>Match day · vs Coastal State</b></div>
+      <div class="l-shot-body">
+        <div class="l-kpi"><span>Match win probability</span><b>65%</b><i style="--w:65%"></i></div>
+        <div class="l-shot-grid">
+          <div><span>Start in</span><b>R2</b><small>+0.8 pts per set</small></div>
+          <div><span>Serve in their R3</span><b>#7 Lopez</b><small>1.62 pass avg</small></div>
+          <div><span>Timeout trigger</span><b>R4</b><small>54% side-out</small></div>
+        </div>
+        <div class="l-rot">
+          <div><span>R1</span><i style="--w:72%"></i><em>63%</em></div>
+          <div><span>R2</span><i style="--w:66%"></i><em>61%</em></div>
+          <div><span>R3</span><i style="--w:60%"></i><em>59%</em></div>
+          <div class="hl"><span>R4</span><i style="--w:38%"></i><em>55%</em></div>
+          <div><span>R5</span><i style="--w:62%"></i><em>60%</em></div>
+          <div><span>R6</span><i style="--w:55%"></i><em>57%</em></div>
+        </div>
+        <p class="l-shot-note">Example data</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="l-strip">
+    <div><b>Exact</b><span>set and match odds from every score and rotation</span></div>
+    <div><b>Calibrated</b><span>predictions checked against real set results</span></div>
+    <div><b>2 taps</b><span>per rally to track a match live</span></div>
+    <div><b>1 page</b><span>bench card that prints for the clipboard</span></div>
+  </section>
+
+  <section class="l-section" id="features">
+    <h2>Everything a staff needs from Monday practice to Saturday's fifth set</h2>
+    <div class="l-features">
+      <article><h3>Scouting reports that tell you who to serve</h3><p>Drop in an opponent's DataVolley file. PointIQ finds their weakest passer in each rotation, the hitter they set most, and their dangerous servers, adjusted for small samples so one bad pass doesn't fool you.</p></article>
+      <article><h3>A bench card for the clipboard</h3><p>One printed page: your best starting rotation, who serves in each rotation, their serve targets, who to block, and the exact moments to call timeout.</p></article>
+      <article><h3>Live win probability</h3><p>Two buttons per rally. Rotations, serve and sets track themselves while the win probability updates every point and flags a rotation that's bleeding points tonight.</p></article>
+      <article><h3>Lineup Lab</h3><p>Try a new serving order, a libero serving, a DS for your opposite, or a serving sub, and see what each one is worth in match-win probability before you run it.</p></article>
+      <article><h3>A practice plan ranked by impact</h3><p>PointIQ shows which rotation, receiving or serving, moves your win probability most, and builds a timed practice with drills, cues and a measurable goal.</p></article>
+      <article><h3>Match reports your players actually read</h3><p>After every match: set scores, the win-probability chart, turning points, runs, and every rotation against your season, shared with your team as a link.</p></article>
+      <article><h3>Predictions learned from your rallies</h3><p>A Bayesian model learns your rotations from every logged rally, so small samples don't produce wild numbers. Then it proves itself: we score its predictions against real set results.</p></article>
+      <article><h3>Recruiting with honest uncertainty</h3><p>Translate a prospect's high-school or club stats to an 18-Open equivalent, adjusted for sample size, with a range that tells you when to go watch her live.</p></article>
+    </div>
+  </section>
+
+  <section class="l-section l-proof">
+    <div>
+      <h2>Numbers you can defend in a staff meeting</h2>
+      <p>Most stat apps show what happened. PointIQ estimates what will happen, and tells you how sure it is. Every prediction is tested on matches the model never saw, scored with the Brier score and a calibration chart against a baseline that only looks at the score.</p>
+      <ul class="l-checks"><li>Exact set and match math, double-checked by 20,000-set simulations</li><li>Small-sample protection on every rotation and every player</li><li>Your data stays yours: private to your staff, exportable any time</li></ul>
+    </div>
+    <img src="/model/reports/demo/calibration.png" alt="Calibration chart: PointIQ's predicted set-win chances against how often teams actually won" loading="lazy" onerror="this.remove()">
+  </section>
+
+  <section class="l-section" id="pricing">
+    <h2>Simple pricing per program</h2>
+    <p class="l-sub">Annual plans shown. High-school teams can buy a single season; monthly is available too.</p>
+    <div class="l-prices">
+      <article><h3>Team</h3><p class="l-price">$399<small>/yr</small></p><p>High school and club teams. Scouting, bench card, live tracker, lineup lab, practice planner, match reports. 3 staff seats.</p><p class="note">Or $249 for one season.</p></article>
+      <article class="featured"><h3>Program</h3><p class="l-price">$1,490<small>/yr</small></p><p>College programs. Everything in Team plus rally-learned predictive models, multi-season analytics, lineup search and 8 seats.</p></article>
+      <article><h3>Program + Recruiting</h3><p class="l-price">$2,490<small>/yr</small></p><p>Everything in Program plus the recruiting board with level-adjusted prospect ratings. 12 seats.</p></article>
+      <article><h3>Club</h3><p class="l-price"><small>from </small>$4,900<small>/yr</small></p><p>Every team in your club, 15 teams included, with a director dashboard to see which coaches are using it.</p></article>
+    </div>
+    <p class="l-center"><a class="btn btn-primary btn-lg" href="/app">Start free, upgrade when it pays for itself</a></p>
+  </section>
+
+  <section class="l-section l-clubs" id="clubs">
+    <div>
+      <h2>For club directors</h2>
+      <p>Give every coach in the club the same edge, from 12s to 18 Open. One account, one invoice, a team for every age group, and a director dashboard showing which teams are tracking matches and how they're doing.</p>
+      <p>Families notice when a club sends real match reports. It's a recruiting tool for your club, not just your teams.</p>
+    </div>
+    <ul class="l-checks"><li>15 teams included, $249 per additional team</li><li>Up to 80 coach and staff seats</li><li>Invoice and purchase-order billing</li><li>Onboarding call for your coaching staff</li></ul>
+  </section>
+
+  <section class="l-section" id="faq">
+    <h2>Questions coaches ask</h2>
+    <div class="l-faq">
+      <details><summary>Do I need Hudl or DataVolley?</summary><p>No. You can track matches live in PointIQ with two taps per rally, import SoloStats or MaxPreps CSVs, or type rotation numbers in. If your program gets DataVolley files through Hudl/VolleyMetrics, drop them in and PointIQ reads every rally.</p></details>
+      <details><summary>Who can see our data?</summary><p>Only the staff you invite. Athletes can be given view-only access. Reports are shared only when you create a link, and you can turn any link off.</p></details>
+      <details><summary>We only play in the fall. Do we pay all year?</summary><p>No. High-school teams can buy a season pass that covers four months. Annual plans are cheapest for programs that play or train year-round.</p></details>
+      <details><summary>Can our school pay by purchase order?</summary><p>Yes, on annual plans. Book a demo and we'll send a quote.</p></details>
+      <details><summary>How accurate are the predictions?</summary><p>Every model is scored on matches it didn't learn from, with the Brier score and a calibration chart. You see the same evaluation in the app, on your own data.</p></details>
+    </div>
+  </section>
+
+  <section class="l-section l-demo" id="demo">
+    <div>
+      <h2>Book a 20-minute demo</h2>
+      <p>We'll load one of your matches and walk your staff through the scouting report, bench card and live tracker. Bring a DataVolley file or a stat sheet if you have one.</p>
+    </div>
+    <form id="lead-form" class="l-form">
+      <label class="field"><span>Name</span><input name="name" autocomplete="name" required></label>
+      <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Program or club</span><input name="org" required></label>
+      <label class="field"><span>Your role</span><select name="role"><option>Head coach</option><option>Assistant coach</option><option>Director of operations / analyst</option><option>Club director</option><option>Athletic director</option></select></label>
+      <label class="field"><span>Level</span><select name="level"><option>High school</option><option>Club</option><option>NCAA D1</option><option>NCAA D2</option><option>NCAA D3</option><option>NAIA / JUCO</option></select></label>
+      <label class="field"><span>Number of teams</span><input name="teams" type="number" min="1" max="200" value="1"></label>
+      <label class="field l-wide"><span>Anything we should know?</span><textarea name="message" rows="3"></textarea></label>
+      <label class="l-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="btn btn-primary btn-lg" type="submit">Request a demo</button>
+      <p class="l-form-msg" id="lead-msg" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<footer class="l-foot"><span>© PointIQ</span><span>DataVolley, Hudl, VolleyMetrics, SoloStats and MaxPreps are trademarks of their owners; PointIQ reads their export files and isn't affiliated with them.</span></footer>
+
+<script>
+  document.querySelector('.l-foot span').textContent = '© ' + new Date().getFullYear() + ' PointIQ';
+  const form = document.getElementById('lead-form');
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const msg = document.getElementById('lead-msg');
+    const btn = form.querySelector('button');
+    btn.disabled = true; msg.textContent = 'Sending…';
+    const data = Object.fromEntries(new FormData(form).entries());
+    try {
+      const r = await fetch('api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
+      form.reset();
+      msg.textContent = 'Thanks! We’ll email you within one business day to set up a time.';
+    } catch (e) { msg.textContent = e.message; }
+    btn.disabled = false;
+  });
+</script>

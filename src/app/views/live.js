@@ -6,9 +6,11 @@ import { getState, update, team, opponent, activeProfile } from '../store.js';
 import { rallyMatrices, makeMatchModel, nextRot, US, THEM } from '../../engine/markov.js';
 import { esc, pct, wpLine, meter, toast, ICON } from '../ui.js';
 import { call, liveToRallies } from '../service.js';
+import { buildMatchSummary } from '../matches.js';
 
 // Last answer from the Python model service, if it's running (shown beside the local number).
 let servicePred = null;
+export let lastSavedMatch = null;
 let serviceSeq = 0;
 
 function askService(L) {
@@ -64,6 +66,8 @@ function rally(weWon) {
   update((s) => {
     const L = s.live;
     if (!L || L.done) return;
+    // Freeze the pre-match number at the first serve; saving the match later changes the history it came from.
+    if (!L.rallies.length) L.pre = probs(L).match;
     const before = JSON.stringify({ ...L, rallies: undefined, series: undefined, breaks: undefined });
     // counts: our phase is BP when we serve; their phase mirrors it
     if (L.serving === US) { L.us.BP[L.rotUs].n++; L.them.SO[L.rotThem].n++; if (weWon) L.us.BP[L.rotUs].won++; else L.them.SO[L.rotThem].won++; }
@@ -165,7 +169,7 @@ export default {
 
       <section class="panel">
         <h2 class="panel-title">Match win probability, rally by rally</h2>
-        ${wpLine([liveStartProb(L), ...L.series], { setBreaks: L.breaks })}
+        ${wpLine([L.pre ?? liveStartProb(L), ...L.series], { setBreaks: L.breaks })}
       </section>
 
       <section class="split">
@@ -197,10 +201,15 @@ export default {
         const date = new Date().toISOString().slice(0, 10);
         const rows = liveToRallies(L, { matchId: `${date}-${(opponent()?.name || 'opponent').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${Date.now().toString(36)}`, opponent: opponent()?.name || '', date });
         t.rallies = [...(t.rallies || []), ...rows.map((r) => ({ ...r, season }))];
+        // Post-match report (Reports page, shareable with players and staff).
+        const summary = buildMatchSummary(L, { opponent: (opponent()?.name || 'Opponent').replace(/^Opponent:\s*/, ''), team: t.name, date, preMatch: L.pre ?? liveStartProb(L) });
+        t.matches = [summary, ...(t.matches || [])];
+        lastSavedMatch = summary.id;
         s.live = null;
       });
       servicePred = null;
-      toast(`Saved to ${season} history and the rally log`);
+      toast(`Saved. Match report ready in Reports`);
+      location.hash = '#reports';
     },
   },
   changes: {

@@ -1,6 +1,7 @@
 import { getState, update, team, can, uid, snapshotLineup } from '../store.js';
 import { parseDVW, dvwRallyRows, parseRallyCSV, dvwRotationRecords, dvwPlayerStats, dvwStartingOrder, recordsToProfile, parseCSV, detectFormat, autoMap, boxRowsToStats, parseRotationCSV, parseMultiSeasonCSV, BOX_FIELDS, mergeStats } from '../../engine/importers.js';
 import { simulateDVW } from '../../engine/dvwsim.js';
+import { reportFromDVW, mergeReports } from '../../engine/scout.js';
 import { demoDVWTeams, demoHistory } from '../demo.js';
 import { esc, pct, lockPanel, toast } from '../ui.js';
 import { minPlanFor, FEATURE_LABEL } from '../../engine/plans.js';
@@ -179,7 +180,7 @@ function reviewDVW(p) {
       <legend>What to import</legend>
       <label><input type="checkbox" id="dvw-hist" checked> Add rotation results to season history</label>
       <label><input type="checkbox" id="dvw-players" checked> Add player skill counts to the roster (matched by jersey number)</label>
-      <label><input type="checkbox" id="dvw-opp" checked> Save ${esc(meta[them])}'s rotation profile as an opponent</label>
+      <label><input type="checkbox" id="dvw-opp" checked> Build ${esc(meta[them])}'s scouting report (serve targets, go-to hitters, rotation profile)</label>
       <label><input type="checkbox" id="dvw-rallies" checked> Add every rally to the rally log (for the predictive model)</label>
       <label><input type="checkbox" id="dvw-order"> Set our serving order from this match's first rotation</label>
     </fieldset>
@@ -264,8 +265,9 @@ function applyDVW() {
       const bp = [0, 1, 2, 3, 4, 5].map((i) => { const r = agg('BP', i); return (r.won + k * (1 - L)) / (r.n + k); });
       const name = p.parsed.meta[them];
       const existing = s.opponents.find((o) => o.name === name);
-      if (existing) Object.assign(existing, { so, bp, source: 'dvw' });
-      else { const o = { id: uid('opp'), name, source: 'dvw', so, bp }; s.opponents.push(o); s.activeOpponent = o.id; }
+      const report = reportFromDVW(p.parsed, them);
+      if (existing) Object.assign(existing, { so, bp, source: 'dvw', report: mergeReports(existing.report, report) });
+      else { const o = { id: uid('opp'), name, source: 'dvw', so, bp, report }; s.opponents.push(o); s.activeOpponent = o.id; }
     }
     logImport(s, p.name, 'DataVolley');
   });

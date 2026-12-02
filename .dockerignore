@@ -1,0 +1,6 @@
+.git
+model/.venv
+**/__pycache__
+.pytest_cache
+model/pointiq.db*
+model/reports/*/rallies.csv

@@ -10,7 +10,9 @@ It answers the questions a coaching staff argues about before every match: which
 - **Exact Markov chain.** Every set state (score, both rotations, server) is solved exactly: backward induction below deuce, and a 216-state linear system for deuce. Best-of-3 and best-of-5 matches are handled too. A vectorized Monte Carlo simulation (20,000 sets per state) cross-checks it.
 - **Rigorous evaluation.** Grouped (by match) cross-validation, Brier score, log loss, calibration charts, and a match-level bootstrap 95% CI against a score-only baseline.
 - **Live model serving.** A Flask API (`/api/fit`, `/api/predict`, `/api/evaluate`) updates opponent strength rally by rally during a match. The front end's live tracker logs every rally and shows the model's win probability.
-- **Tested.** 15 pytest tests (Python model and API) plus 21 JavaScript engine tests.
+- **Coaching tools.** Opponent scouting reports with serve targets, a printable bench card, a practice planner ranked by win-probability value, and shareable post-match reports.
+- **A real SaaS backend.** Accounts, organizations with staff roles (owner, coach, analyst, view-only athlete), synced team data with conflict detection, Stripe subscriptions with signed webhooks, share links, a club director dashboard and a founder metrics dashboard.
+- **Tested.** 33 pytest tests (model, API, accounts, billing, security) plus 24 JavaScript tests.
 
 ## Results (simulated seasons)
 
@@ -28,7 +30,7 @@ It answers the questions a coaching staff argues about before every match: which
 
 ## Tech stack
 
-**Model:** Python, pandas, NumPy, SciPy, scikit-learn, statsmodels, Flask, matplotlib, pytest
+**Model and backend:** Python, pandas, NumPy, SciPy, scikit-learn, statsmodels, Flask, SQLite, Stripe, gunicorn, Docker, pytest
 **App:** JavaScript (ES modules), HTML/CSS, SVG charts; no build step
 
 ```mermaid
@@ -51,7 +53,12 @@ cd model && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 # app (from the repo root, in a second terminal)
 python3 tools/serve.py 8080                 # open http://localhost:8080/index.html
+
+# or the full hosted product: website, accounts, billing, app and model API on one server
+cd model && .venv/bin/python -m pointiq_cloud --port 8000   # open http://localhost:8000
 ```
+
+Deploy with the included `Dockerfile` or `render.yaml` (see [BUSINESS.md](BUSINESS.md) for the go-live checklist).
 
 JavaScript tests run at http://localhost:8080/tests/index.html, or with `npm test` on Node 18+.
 
@@ -60,15 +67,20 @@ JavaScript tests run at http://localhost:8080/tests/index.html, or with `npm tes
 | Page | What it does | Plan |
 |---|---|---|
 | Match day | Match win probability, outcome distribution, weakest rotation, what each lineup decision is worth | Starter+ |
-| Lineup Lab | Serving order, libero rules (including libero serving in one rotation), serving subs and back-row swaps, court view per rotation, sub budget, serving-order search | Coach+ / search: Program+ |
-| Match sim | Best-of-3 / best-of-5, custom set targets, first serve, start-rotation heatmap, game-theory start mixing, practice priorities | Starter+ / heatmap: Coach+ / game theory: Program+ |
-| Live tracker | Two-button rally entry; rotations, serve and sets tracked automatically; live set and match win probability; in-match learning; rotation alerts; saves to history | Coach+ |
+| Scouting report | From opponent DataVolley files: their side-out per rotation, the passer to serve in each rotation (sample-size adjusted), their go-to hitter, dangerous servers; merges across matches; shareable | Team+ |
+| Bench card | One printable page: best start, servers, serve targets, who to block, timeout triggers, personnel | Team+ |
+| Match reports | Post-match report from every tracked match: set scores, win-probability chart, turning points, runs, rotations vs season; share by link | Team+ |
+| Practice planner | Timed practice ranked by match-win value, with drills, cues and measurable goals | Team+ |
+| Account | Staff invites and roles, multiple teams, Stripe billing, club director dashboard, founder metrics | cloud |
+| Lineup Lab | Serving order, libero rules (including libero serving in one rotation), serving subs and back-row swaps, court view per rotation, sub budget, serving-order search | Team+ / search: Program+ |
+| Match sim | Best-of-3 / best-of-5, custom set targets, first serve, start-rotation heatmap, game-theory start mixing, practice priorities | Starter+ / heatmap: Team+ / game theory: Program+ |
+| Live tracker | Two-button rally entry; rotations, serve and sets tracked automatically; live set and match win probability; in-match learning; rotation alerts; saves to history | Team+ |
 | Roster | Season stat entry with shrunk model ratings | all |
 | Import | DataVolley `.dvw` (Hudl VolleyMetrics, DataVolley, VolleyStation), SoloStats/Hudl/MaxPreps CSV with column mapping, rotation sheets, multi-season history | varies |
 | Multi-season model | Bayesian hierarchical model: shrunk current-season rates, next-season projections, persistence, P(rotation is really weak) | Program+ |
 | Model lab | Rotation odds learned from logged rallies by the Python service, out-of-sample Brier/calibration vs a score-only baseline, exact-vs-Monte-Carlo check, switch predictions to learned odds | Program+ |
 | Recruiting board | Level-adjusted, sample-size-aware prospect ratings with 80% ranges; staff weights; compare; notes; status pipeline | Program + Recruiting |
-| Plans | Tiers, monthly / season / annual pricing, feature matrix, demo plan switcher | — |
+| Plans | Starter, Team, Program, Program + Recruiting, Club; annual / season / monthly; Stripe checkout when signed in | — |
 
 ## The math
 
@@ -114,5 +126,6 @@ src/engine/                    pure math and parsing (no DOM), unit-tested
 src/app/                       UI: store.js (state), ui.js (charts), main.js (router), views/*
 tests/                         engine.test.js + browser runner + node runner
 tools/serve.py                 no-cache dev server
-model/                         Python model service: estimation, Markov set model, evaluation, Flask API, tests
+model/                         Python: pointiq_model (estimation, Markov, evaluation, model API) and pointiq_cloud (accounts, billing, sharing)
+landing.html, share.html       marketing site and public shared-report page
 ```

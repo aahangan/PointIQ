@@ -6,3 +6,5 @@ statsmodels>=0.14
 flask>=3.0
 matplotlib>=3.7
 pytest>=7.0
+stripe>=7.0
+gunicorn>=21.0

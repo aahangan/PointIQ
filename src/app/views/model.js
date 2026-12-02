@@ -4,6 +4,7 @@
 
 import { getState, update, team, snapshotLineup } from '../store.js';
 import { call, checkHealth, ralliesToCSV, serviceUrl, DEFAULT_URL } from '../service.js';
+import { cloud } from '../cloud.js';
 import { esc, pct, intervalPlot, calibrationChart, toast } from '../ui.js';
 
 let busy = '';
@@ -38,13 +39,13 @@ export default {
     const fit = t.fitted;
     const ev = t.evaluation;
     const svc = s.service || {};
-    const ok = svc.ok;
+    const ok = cloud.enabled || svc.ok; // on PointIQ Cloud the model runs on the same server
     const btn = (action, label, primary = false, disabled = false) => `<button class="btn${primary ? ' btn-primary' : ''}" data-action="${action}"${busy || disabled ? ' disabled' : ''}>${busy === action ? 'Working…' : label}</button>`;
 
     root.innerHTML = `
       <header class="page-head"><div><p class="eyebrow">${esc(t.name)} · ${rallies.length.toLocaleString()} logged rallies</p><h1>Model lab</h1><p class="lede">PointIQ learns each rotation's side-out and point-scoring odds from real rallies, feeds them into the set model, and checks the predictions against real set results.</p></div></header>
 
-      <section class="panel">
+      ${cloud.enabled ? '' : `<section class="panel">
         <div class="panel-head"><h2 class="panel-title">Model service</h2><span><span class="dot-status ${ok ? 'on' : svc.checkedAt ? 'off' : ''}"></span>${ok ? `Connected · v${esc(svc.version || '')}` : svc.checkedAt ? 'Not reachable' : 'Not checked'}</span></div>
         <div class="svc">
           <label class="field"><span>Service address</span><input id="svc-url" value="${esc(serviceUrl())}" data-on-change="url" placeholder="${DEFAULT_URL}"></label>
@@ -54,7 +55,7 @@ export default {
         <pre class="cmd">cd model &amp;&amp; .venv/bin/python -m pointiq_model serve</pre>
         <p class="note">First time? Create the environment with <code>python3 -m venv model/.venv &amp;&amp; model/.venv/bin/pip install -r model/requirements.txt</code>. The service only answers pages served from localhost, so open PointIQ locally (<code>python3 tools/serve.py 8080</code>) when you use it.</p>`}
         ${lastError ? `<div class="alert">${esc(lastError)}</div>` : ''}
-      </section>
+      </section>`}
 
       <section class="panel">
         <div class="panel-head"><h2 class="panel-title">Rally log</h2><span class="badge">${matches} matches · ${sets} sets · ${rallies.length.toLocaleString()} rallies</span></div>

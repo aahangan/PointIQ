@@ -386,3 +386,81 @@ dialog::backdrop { background: rgba(0, 0, 0, .4); }
 .dot-status.off { background: var(--bad); }
 .metric-best td { font-weight: 600; }
 pre.cmd { background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 8px; padding: 10px 12px; overflow-x: auto; font: 13px/1.5 var(--mono); margin: 8px 0 0; }
+
+/* ---------- cloud: auth, trial, sync ---------- */
+.auth { display: grid; place-items: start center; padding-block: 4vh; }
+.auth-card { width: min(460px, 100%); display: grid; gap: 14px; }
+.auth-card h1 { font: 700 34px/1.05 var(--display); text-transform: uppercase; }
+.auth-form { display: grid; gap: 12px; }
+.auth-err { color: var(--bad); min-height: 1.2em; margin: 0; }
+.trial-pill { display: block; text-align: center; font: 600 12px/1.3 var(--body); padding: 8px 10px; border-radius: 8px; background: var(--amber-soft); color: var(--ink); text-decoration: none; border: 1px solid var(--amber); }
+.sync { font-size: 12px; color: var(--muted); width: 100%; }
+.sync::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; }
+.sync-saving::before { background: var(--amber); }
+.sync-offline::before, .sync-conflict::before { background: var(--bad); }
+.callout { background: var(--accent-soft); border-color: transparent; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.kpis > div, .bench-kpis > div { display: grid; gap: 2px; border-top: 2px solid var(--line); padding-top: 8px; }
+.kpis span, .bench-kpis span { font-size: 12px; color: var(--muted); }
+.kpis b, .bench-kpis b { font: 700 26px/1 var(--display); font-variant-numeric: tabular-nums; }
+.team-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.team-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 8px; }
+.team-list li.on { border-color: var(--accent); }
+.invite-box { display: flex; gap: 8px; margin-top: 12px; }
+.plan-flag { position: absolute; top: -11px; left: 16px; background: var(--accent); color: var(--accent-ink); font: 600 11px/1 var(--body); padding: 5px 8px; border-radius: 999px; letter-spacing: .02em; }
+
+/* ---------- reports ---------- */
+.report { display: grid; gap: 18px; }
+.report-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.report-result { font: 700 22px/1 var(--display); letter-spacing: .06em; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 2px solid var(--line); }
+.report-result.won { border-color: var(--good); color: var(--good); }
+.report-result.lost { border-color: var(--bad); color: var(--bad); }
+.report-result.scout { border-color: var(--accent); color: var(--accent); }
+.report-title { font: 700 26px/1.1 var(--display); text-transform: uppercase; }
+.report-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.sets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.set-chip { font: 600 13px/1 var(--mono); padding: 5px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.set-chip.won { border-color: var(--good); }
+.report-block h3 { font: 600 16px/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 8px; }
+.report-block.callout { padding: 12px 14px; border-radius: 8px; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.report-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; }
+.report-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.report-tab { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 10px; cursor: pointer; white-space: nowrap; color: var(--ink); }
+.report-tab.on { border-color: var(--accent); background: var(--accent-soft); }
+
+/* ---------- bench card & practice ---------- */
+.bench-head, .practice-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: end; border-bottom: 2px solid var(--ink); padding-bottom: 10px; margin-bottom: 14px; }
+.bench-title { font: 700 28px/1.05 var(--display); text-transform: uppercase; }
+.bench-sub { color: var(--muted); font-size: 13px; }
+.bench-kpis { display: flex; gap: 18px; }
+.bench-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.bench h3 { font: 600 16px/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 10px 0 6px; }
+.bench-tbl td, .bench-tbl th { padding: 5px 6px; }
+.warn-row td { background: var(--warn-soft); }
+.bench-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.bench-foot { margin: 14px 0 0; font-size: 11px; color: var(--muted); }
+.plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.plan-block { display: grid; grid-template-columns: 76px 1fr; gap: 12px; padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; }
+.plan-block.focus { border-left: 4px solid var(--accent); }
+.plan-time { font: 600 14px/1.2 var(--mono); color: var(--muted); }
+.plan-title { font: 600 18px/1.2 var(--display); text-transform: uppercase; letter-spacing: .02em; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.plan-drill { margin-top: 4px; }
+.plan-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+/* ---------- share page ---------- */
+.share-page { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 16px; }
+.share-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.share-cta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px; border-radius: var(--r); background: var(--accent-soft); }
+
+/* ---------- print: bench card, reports, practice plan ---------- */
+@media print {
+  :root { --ground: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #bbb; --line-2: #ddd; color-scheme: light; }
+  .rail, .no-print, .toast, .page-head { display: none !important; }
+  .app { display: block; }
+  .main { padding: 0; max-width: none; }
+  .panel { border: 0; padding: 0; }
+  .bench, .practice, .report { font-size: 11pt; }
+  .plan-block, .report-block, tr { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}

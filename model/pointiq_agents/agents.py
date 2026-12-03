@@ -93,11 +93,27 @@ def qualify(lead: dict, seg: str) -> float:
     return float(min(100, score))
 
 
+def reply_subject(subject: str | None) -> str:
+    s = (subject or "your message").strip()
+    return s if s.lower().startswith("re:") else "Re: " + s
+
+
 def run_inbox(con) -> dict:
     new_leads = ingest_leads(con)
     drafted, opted_out = 0, 0
     for m in rows(con.execute("SELECT m.*, c.name AS cname FROM messages m LEFT JOIN contacts c ON c.id=m.contact_id WHERE m.direction='in' AND m.status='new'")):
         label = m["label"] if m["label"] not in (None, "", "needs-reply") else label_for(m["subject"] + " " + m["body"])
+        # A coach answering our outreach is a prospect, not a support ticket: reply with the booking link.
+        if label not in ("do-not-contact", "billing") and m["contact_id"] and con.execute(
+                "SELECT 1 FROM messages WHERE contact_id=? AND direction='out'", (m["contact_id"],)).fetchone():
+            label = "prospect-reply"
+        if label == "prospect-reply" and m["account_id"]:
+            con.execute("UPDATE accounts SET status='replied', updated_at=? WHERE id=?", (now(), m["account_id"]))
+            if not con.execute("SELECT 1 FROM deals WHERE account_id=? AND stage NOT IN ('won','lost')", (m["account_id"],)).fetchone():
+                a = con.execute("SELECT segment FROM accounts WHERE id=?", (m["account_id"],)).fetchone()
+                seg = pb.SEGMENT_OF.get(a["segment"], "college") if a else "college"
+                con.execute("INSERT INTO deals (account_id, contact_id, stage, plan, value, score, source, created_at, updated_at) VALUES (?, ?, 'advice_requested', ?, ?, 60, 'outreach reply', ?, ?)",
+                            (m["account_id"], m["contact_id"], pb.ICP[seg]["plan"], pb.ICP[seg]["value"], now(), now()))
         if label == "do-not-contact":
             if m["contact_id"]:
                 con.execute("UPDATE contacts SET opted_out=1 WHERE id=?", (m["contact_id"],))
@@ -109,13 +125,15 @@ def run_inbox(con) -> dict:
             "support": "Hi {first_name},\n\nThanks for flagging this. [Answer / steps]. If it's still not working, reply with a screenshot and I'll fix it today.\n\n{founder}",
             "billing": "Hi {first_name},\n\nHappy to help with billing. [Answer]. You can also manage invoices and plans any time under Account → Billing & invoices.\n\n{founder}",
             "needs-reply": "Hi {first_name},\n\n[Reply].\n\n{founder}",
+            "prospect-reply": "Hi {first_name},\n\nThank you, that's really helpful. I'd love 15 minutes to hear how you handle it today. Do you have time [two time options]?\n\n{founder}",
         }
         booking = __import__("os").environ.get("BOOKING_URL")
-        if booking and label == "sales":  # a booking link makes the reply complete, so it can go out instantly
+        if booking:  # a booking link makes these replies complete, so they can go out instantly
             templates["sales"] = templates["sales"].replace("Do you have 20 minutes [day/time options]?", f"Grab any 20-minute slot that works for you here: {booking}")
+            templates["prospect-reply"] = templates["prospect-reply"].replace("Do you have time [two time options]?", f"Grab any time that works for you here: {booking}")
         fallback = fmt(templates[label], first_name=first_name(m["cname"]))
         body, how = draft_email(con, f"Reply to this {label} email:\nSubject: {m['subject']}\n{m['body']}", fallback)
-        if propose(con, "inbox", "email_reply", f"msg:{m['id']}", body, m["from_addr"], "Re: " + (m["subject"] or "your message"), note=f"{label} · {how}"):
+        if propose(con, "inbox", "email_reply", f"msg:{m['id']}", body, m["from_addr"], reply_subject(m["subject"]), note=f"{label} · {how}"):
             drafted += 1
         con.execute("UPDATE messages SET label=?, status='drafted' WHERE id=?", (label, m["id"]))
     followups = draft_followups(con)

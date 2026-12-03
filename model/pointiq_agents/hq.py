@@ -21,7 +21,7 @@ def run_autopilot_and_calls(con) -> dict:
     email = run_autopilot(con)
     calls = run_callbacks(con)
     weekly_report(con)
-    return {"emails_sent": email.get("sent", 0), "calls_placed": calls.get("calls", 0),
+    return {"emails_sent": email.get("sent", 0), "emails_failed": email.get("failed", 0), "calls_placed": calls.get("calls", 0),
             "email_status": email.get("blocked") or email.get("waiting") or "ok", "call_status": calls.get("blocked") or calls.get("waiting") or "ok"}
 
 log = logging.getLogger("pointiq.agents")
@@ -164,8 +164,11 @@ def send_email(to: str, subject: str, body: str) -> bool:
     footer = os.environ.get("MAIL_FOOTER", "")  # e.g. your mailing address, required for commercial email
     msg.set_content(body + (f"\n\n--\n{footer}" if footer else ""))
     try:
-        with smtplib.SMTP(host, int(os.environ.get("SMTP_PORT", "587")), timeout=20) as s:
-            s.starttls()
+        port = int(os.environ.get("SMTP_PORT", "587"))
+        conn = smtplib.SMTP_SSL(host, port, timeout=20) if port == 465 else smtplib.SMTP(host, port, timeout=20)
+        with conn as s:
+            if port != 465 and os.environ.get("SMTP_STARTTLS", "on") != "off":
+                s.starttls()
             if os.environ.get("SMTP_USER"):
                 s.login(os.environ["SMTP_USER"], os.environ.get("SMTP_PASSWORD", ""))
             s.send_message(msg)

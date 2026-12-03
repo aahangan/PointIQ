@@ -256,7 +256,7 @@ FAQ = {
 # Labels the inbox agent sorts mail into.
 LABELS = {
     "sales": ["demo", "pricing", "price", "quote", "trial", "interested", "sign up", "purchase"],
-    "support": ["help", "how do i", "error", "bug", "can't", "cannot", "doesn't work", "problem", "import"],
+    "support": ["how do i", "error", "bug", "can't log", "cannot log", "doesn't work", "not working", "won't load", "import failed", "crash"],
     "billing": ["invoice", "refund", "receipt", "charge", "billing", "card", "purchase order"],
     "do-not-contact": ["unsubscribe", "no thanks", "stop emailing", "remove me", "not interested"],
 }

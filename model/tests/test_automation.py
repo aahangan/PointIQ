@@ -174,3 +174,26 @@ def test_weekly_report_emails_the_founder_once(app, con, outbox):
     assert hq.weekly_report(con, force=True)
     to, subject, body = outbox[-1]
     assert to == "founder@example.com" and "PointIQ weekly" in subject and "Open deals" in body
+
+
+def test_prospect_reply_gets_booking_link_and_a_deal(app, con, outbox, monkeypatch):
+    monkeypatch.setenv("BOOKING_URL", "https://cal.example/pointiq")
+    make_outreach(con)
+    autopilot.run_autopilot(con)  # outreach goes out
+    c = app.test_client()
+    monkeypatch.setenv("INBOUND_SECRET", "s")
+    c.post("/api/agents/inbound", json={"from": "coach0@school.edu", "subject": "Re: Quick question", "text": "Problem #1 is very real for us. What times work?", "message_id": "m1"}, headers={"X-Inbound-Secret": "s"})
+    agents.run_inbox(con)
+    con.execute("UPDATE drafts SET created_at=?", (time.time() - 7200,))
+    autopilot.run_autopilot(con)
+    to, subj, body = outbox[-1]
+    assert to == "coach0@school.edu" and "cal.example/pointiq" in body
+    assert con.execute("SELECT stage FROM deals").fetchone()[0] == "advice_requested"
+    assert con.execute("SELECT status FROM accounts").fetchone()[0] == "replied"
+
+
+def test_failed_sends_are_reported(con, monkeypatch):
+    monkeypatch.setattr(hq, "send_email", lambda *a: False)
+    monkeypatch.setattr(autopilot, "in_window", lambda con, at=None: True)
+    make_outreach(con)
+    assert hq.run_autopilot_and_calls(con)["emails_failed"] == 1

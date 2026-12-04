@@ -5,6 +5,7 @@ import { reportFromDVW, mergeReports } from '../../engine/scout.js';
 import { demoDVWTeams, demoHistory } from '../demo.js';
 import { esc, pct, lockPanel, toast } from '../ui.js';
 import { minPlanFor, FEATURE_LABEL } from '../../engine/plans.js';
+import { autoLineup } from '../setup.js';
 
 let pending = null;
 
@@ -40,7 +41,8 @@ export default {
       <section class="panel drop" id="drop">
         <div class="drop-inner">
           <p class="drop-title">Drop a DataVolley <code>.dvw</code> file or a CSV export</p>
-          <p class="note">From Hudl (VolleyMetrics), DataVolley, VolleyStation, SoloStats, MaxPreps, or your own spreadsheet. PointIQ detects the format.</p>
+          <p class="note">From Hudl (VolleyMetrics), DataVolley, VolleyStation, SoloStats, MaxPreps, or your own spreadsheet. PointIQ detects the format${team().demo ? ' and swaps out the sample team for yours' : ''}.</p>
+          ${team().demo ? '<p class="note">No file? <a href="#roster" data-action="open-setup">Type or paste your roster instead</a>.</p>' : ''}
           <label class="btn btn-primary">Choose files<input type="file" multiple accept=".dvw,.csv,.tsv,.txt" data-on-change="files" hidden></label>
         </div>
         <div class="samples"><span class="note">No file handy? Try:</span>
@@ -133,7 +135,7 @@ function ingest(name, text) {
     else if (fmt === 'boxscore' || fmt === 'prospects') {
       const feature = fmt === 'prospects' ? 'recruiting' : 'import-boxscore';
       if (!can(feature)) { pending = { kind: 'locked', feature, name }; rerender(); return; }
-      pending = { kind: 'box', name, csv, map: autoMap(csv.headers), target: fmt === 'prospects' ? 'prospects' : 'roster' };
+      pending = { kind: 'box', name, csv, map: autoMap(csv.headers), target: fmt === 'prospects' ? 'prospects' : team().demo ? 'roster-new' : 'roster' };
     } else pending = { kind: 'unknown', name, csv };
   }
   rerender();
@@ -178,6 +180,7 @@ function reviewDVW(p) {
     </div>
     <fieldset class="checks">
       <legend>What to import</legend>
+      ${team().demo ? `<label><input type="checkbox" id="dvw-replace" checked> <b>Replace the sample team with ${esc(meta[us])}</b> (roster, lineup and stats from this file)</label>` : ''}
       <label><input type="checkbox" id="dvw-hist" checked> Add rotation results to season history</label>
       <label><input type="checkbox" id="dvw-players" checked> Add player skill counts to the roster (matched by jersey number)</label>
       <label><input type="checkbox" id="dvw-opp" checked> Build ${esc(meta[them])}'s scouting report (serve targets, go-to hitters, rotation profile)</label>
@@ -202,7 +205,8 @@ function reviewBox(p) {
   return `<section class="panel" id="review">
     <h2 class="panel-title">Box score · ${esc(p.name)}</h2>
     <div class="form-grid">
-      <label class="field"><span>Import into</span><select data-on-change="target"><option value="roster"${p.target === 'roster' ? ' selected' : ''}>Team roster — add to season totals</option><option value="roster-replace"${p.target === 'roster-replace' ? ' selected' : ''}>Team roster — replace season totals</option>${can('recruiting') ? `<option value="prospects"${p.target === 'prospects' ? ' selected' : ''}>Recruiting board — prospects</option>` : ''}</select></label>
+      <label class="field"><span>Import into</span><select data-on-change="target">${team().demo ? `<option value="roster-new"${p.target === 'roster-new' ? ' selected' : ''}>Replace the sample team with these players</option>` : ''}<option value="roster"${p.target === 'roster' ? ' selected' : ''}>Team roster — add to season totals</option><option value="roster-replace"${p.target === 'roster-replace' ? ' selected' : ''}>Team roster — replace season totals</option>${can('recruiting') ? `<option value="prospects"${p.target === 'prospects' ? ' selected' : ''}>Recruiting board — prospects</option>` : ''}</select></label>
+      ${p.target === 'roster-new' ? `<label class="field"><span>Team name</span><input id="box-team" placeholder="e.g. Point Loma Women's Volleyball"></label>` : ''}
     </div>
     <details open><summary>Column mapping <small>(${Object.keys(p.map).length} matched automatically)</small></summary>
       <div class="map-grid">${fields.map((f) => `<label class="field"><span>${FIELD_LABEL[f]}</span><select data-on-change="map" data-f="${f}">${options(f)}</select></label>`).join('')}</div>
@@ -228,8 +232,13 @@ function applyDVW() {
   const season = document.getElementById('dvw-season').value.trim() || p.season;
   const opts = { hist: document.getElementById('dvw-hist').checked, players: document.getElementById('dvw-players').checked, opp: document.getElementById('dvw-opp').checked, order: document.getElementById('dvw-order').checked, rallies: document.getElementById('dvw-rallies').checked };
   const us = p.side, them = us === 'home' ? 'visiting' : 'home';
+  const replace = !!document.getElementById('dvw-replace')?.checked;
+  if (replace) { opts.players = true; opts.order = true; }
   update((s) => {
     const t = team();
+    if (replace) {
+      Object.assign(t, { name: p.parsed.meta[us] || t.name, short: (p.parsed.meta[us] || t.name).slice(0, 10).toUpperCase(), demo: false, players: [], order: [], libero: { id: null, replaces: [], servesFor: null }, subs: [], history: [], observed: null, rallies: [], fitted: null, rotationSource: 'observed' });
+    }
     if (opts.hist) {
       const recs = dvwRotationRecords(p.parsed, us, season);
       t.history = [...(t.history || []), ...recs];
@@ -255,6 +264,11 @@ function applyDVW() {
         t.order = ids.slice(Math.max(0, sIdx)).concat(ids.slice(0, Math.max(0, sIdx)));
       }
     }
+    if (replace) {
+      const auto = autoLineup(t.players);
+      if (t.order.length !== 6 && auto.order) t.order = auto.order;
+      if (!t.libero.id) t.libero = auto.libero;
+    }
     // Stats collected with this lineup → it is the baseline for what-if adjustments.
     t.baseline = snapshotLineup(t);
     if (opts.opp) {
@@ -279,6 +293,8 @@ function applyDVW() {
 function applyBox() {
   const p = pending;
   const rows = boxRowsToStats(p.csv.rows, p.map);
+  const teamName = document.getElementById('box-team')?.value.trim();
+  if (p.target === 'roster-new' && rows.filter((r) => normPos(r.pos) !== 'L').length < 6) { toast('This file has fewer than 6 court players. Add them to the existing roster instead, or use Set up my team.', 'warn'); return; }
   update((s) => {
     if (p.target === 'prospects') {
       for (const r of rows) {
@@ -286,15 +302,22 @@ function applyBox() {
       }
     } else {
       const t = team();
+      const fresh = p.target === 'roster-new';
+      if (fresh) Object.assign(t, { name: teamName || t.name, short: (teamName || t.name).slice(0, 10).toUpperCase(), demo: false, players: [], subs: [], history: [], observed: null, rallies: [], fitted: null, rotationSource: 'model' });
       for (const r of rows) {
         let pl = t.players.find((x) => (r.number && String(x.num) === r.number) || x.name.toLowerCase() === r.name.toLowerCase());
-        if (!pl) { pl = { id: uid('p'), name: r.name, num: r.number, pos: normPos(r.pos), sets: 0 }; t.players.push(pl); }
+        if (!pl) { pl = { id: uid('p'), name: r.name, num: r.number, pos: r.pos ? normPos(r.pos) : guessPos(r.stats), sets: 0 }; t.players.push(pl); }
         applyStats(pl, r.stats, p.target === 'roster-replace');
+      }
+      if (fresh) {
+        const auto = autoLineup(t.players);
+        if (auto.order) { t.order = auto.order; t.libero = auto.libero; t.baseline = snapshotLineup(t); }
       }
     }
     logImport(s, p.name, p.target === 'prospects' ? 'Prospects' : 'Box score');
   });
   pending = null;
+  if (p.target === 'roster-new' && !p.map.pos) { toast(`Imported ${rows.length} players. Positions were guessed from stats, so check them here.`); location.hash = '#roster'; return; }
   toast(`Imported ${rows.length} players`);
   if (p.target === 'prospects') location.hash = '#recruit'; else rerender();
 }
@@ -329,6 +352,17 @@ function applyHist() {
   pending = null;
   toast('History imported');
   location.hash = '#seasons';
+}
+
+// Box scores often have no position column: a rough guess from the stats (coach confirms on Roster).
+function guessPos(st) {
+  const sets = Math.max(1, st.sets || 0), att = st.attack?.att || 0, rec = st.pass?.att || 0;
+  if ((st.assists || 0) / sets >= 4) return 'S';
+  if (att / sets < 1 && rec / sets >= 3) return 'L';
+  if (att / sets < 1) return 'DS';
+  if ((st.block?.stuffs || 0) / sets >= 0.6 && rec / sets < 1) return 'MB';
+  if (rec / sets < 1) return 'OPP';
+  return 'OH';
 }
 
 function normPos(p = '') {

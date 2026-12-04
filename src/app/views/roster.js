@@ -20,9 +20,9 @@ export default {
     const groups = [...new Set(COLS.map((c) => c[0]))];
     root.innerHTML = `
       <header class="page-head"><div><p class="eyebrow">${esc(t.name)}</p><h1>Roster</h1></div>
-        <div class="row"><button class="btn btn-primary" data-action="add">Add player</button><a class="btn" href="#data">Import stats</a></div></header>
+        <div class="row"><button class="btn btn-primary" data-action="open-setup">Paste my roster</button><button class="btn" data-action="add">Add one player</button><a class="btn" href="#data">Import stats file</a></div></header>
       <section class="panel">
-        <p class="note">Season totals. The model shrinks every rate toward a position average until the sample is big enough to trust — the <b>Model</b> columns are what Lineup Lab uses. Faded cells mean a small sample.</p>
+        <p class="note">Type straight into any cell to change it. Stats are optional: with none, PointIQ uses typical numbers for each position. Season totals. The model shrinks every rate toward a position average until the sample is big enough to trust — the <b>Model</b> columns are what Lineup Lab uses. Faded cells mean a small sample.</p>
         <div class="scroll-x"><table class="tbl roster">
           <thead>
             <tr><th colspan="4"></th>${groups.map((g) => `<th colspan="${COLS.filter((c) => c[0] === g).length + (g === 'Def' ? 1 : 0)}" class="grp">${g}</th>`).join('')}<th colspan="5" class="grp model">Model</th><th></th></tr>

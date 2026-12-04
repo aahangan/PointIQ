@@ -19,6 +19,7 @@ import plans from './views/plans.js';
 import account, { namedFresh } from './views/account.js';
 import hq from './views/hq.js';
 import { helpButton, openHelp } from './onboard.js';
+import { setupBanner, openSetup } from './setup.js';
 
 const VIEWS = [overview, scout, lineup, match, bench, live, reports, practice, roster, data, seasons, model, recruit, plans, account, hq];
 const GROUPS = [
@@ -124,7 +125,10 @@ function render() {
   let fab = document.getElementById('help-slot');
   if (!fab) { fab = document.createElement('div'); fab.id = 'help-slot'; document.body.appendChild(fab); }
   fab.innerHTML = helpButton();
-  try { v.render(main); }
+  try {
+    v.render(main);
+    if (!['plans', 'account', 'hq', 'data'].includes(current)) main.insertAdjacentHTML('afterbegin', setupBanner());
+  }
   catch (e) { console.error(e); main.innerHTML = `<div class="panel err"><strong>Couldn't draw this page.</strong><pre>${esc(e.stack || e.message)}</pre>${cloud.me ? '' : '<button class="btn" data-action="reset-demo">Reset demo data</button>'}</div>`; }
 }
 
@@ -152,6 +156,7 @@ const GLOBAL = {
   'reset-demo': () => { resetDemo(); toast('Demo data restored'); },
   'auth-mode': (el) => { authMode = el.dataset.m; render(); },
   help: () => openHelp(),
+  'open-setup': () => openSetup(),
   'export-backup': () => {
     const blob = JSON.stringify(getState(), null, 1);
     const dlg = document.getElementById('dialog');

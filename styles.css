@@ -493,3 +493,19 @@ pre.cmd { background: var(--surface-2); border: 1px solid var(--line-2); border-
 .dlg.setup { max-width: 560px; }
 .dlg.setup textarea { width: 100%; font-family: inherit; }
 .setup-preview { max-height: 220px; overflow: auto; }
+
+/* Club dashboard */
+.club-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.club-kpis .panel { display: grid; gap: 4px; }
+.club-tbl td { vertical-align: middle; }
+.dev-bar { position: relative; display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: var(--line-2, #e6ece9); vertical-align: middle; }
+.dev-bar b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink, #222); opacity: .4; }
+.dev-bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.dev-bar i.pos { background: var(--accent); }
+.dev-bar i.neg { background: var(--bad, #c0392b); }
+.dlg.family { max-width: 560px; }
+.family-card h2 { margin: 4px 0 8px; }
+@media print { body:has(dialog[open]) .app { display: none; } dialog[open] { position: static; box-shadow: none; border: 0; } }
+.club-tbl .cell-in.name { width: 124px !important; }
+.club-tbl .cell-in.xs { width: 54px !important; }
+.club-tbl td, .club-tbl th { white-space: nowrap; }

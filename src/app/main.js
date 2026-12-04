@@ -18,14 +18,16 @@ import recruit from './views/recruit.js';
 import plans from './views/plans.js';
 import account, { namedFresh } from './views/account.js';
 import hq from './views/hq.js';
+import club from './views/club.js';
 import { helpButton, openHelp } from './onboard.js';
 import { setupBanner, openSetup } from './setup.js';
 
-const VIEWS = [overview, scout, lineup, match, bench, live, reports, practice, roster, data, seasons, model, recruit, plans, account, hq];
+const VIEWS = [overview, scout, lineup, match, bench, live, reports, practice, roster, data, seasons, model, club, recruit, plans, account, hq];
 const GROUPS = [
   ['Match day', ['overview', 'scout', 'lineup', 'match', 'bench', 'live']],
   ['Get better', ['reports', 'practice']],
   ['Team data', ['roster', 'data', 'seasons', 'model']],
+  ['Club directors', ['club']],
   ['Recruiting', ['recruit']],
   ['Account', ['plans', 'account', 'hq']],
 ];
@@ -127,7 +129,7 @@ function render() {
   fab.innerHTML = helpButton();
   try {
     v.render(main);
-    if (!['plans', 'account', 'hq', 'data'].includes(current)) main.insertAdjacentHTML('afterbegin', setupBanner());
+    if (!['plans', 'account', 'hq', 'data', 'club'].includes(current)) main.insertAdjacentHTML('afterbegin', setupBanner());
   }
   catch (e) { console.error(e); main.innerHTML = `<div class="panel err"><strong>Couldn't draw this page.</strong><pre>${esc(e.stack || e.message)}</pre>${cloud.me ? '' : '<button class="btn" data-action="reset-demo">Reset demo data</button>'}</div>`; }
 }

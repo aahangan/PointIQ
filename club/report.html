@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Player progress report</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..120,400..850&display=swap"><link rel="stylesheet" href="club.css"></head>
+<body class="page"><p id="demo" class="noprint" hidden><b>Sample report.</b> This is what a family sees. <a href="./">See how coaches make one</a></p><div id="out"><p>Opening report…</p></div><button class="btn noprint" id="print" hidden>Print or save as PDF</button>
+<script type="module">
+import { unpack, cleanReport, sampleClub, reportData } from './core.js';
+import { reportHTML } from './report.js';
+const out = document.getElementById('out'), btn = document.getElementById('print');
+async function draw() {
+  const demo = !location.hash.slice(1), s = sampleClub();
+  document.getElementById('demo').hidden = !demo;
+  const r = demo ? reportData(s.club, s.teams[0], s.teams[0].players[0]) : cleanReport(await unpack(location.hash.slice(1)));
+  btn.hidden = !r;
+  if (r) { out.innerHTML = reportHTML(r); document.title = r.name + ' progress report'; }
+  else out.innerHTML = '<h1>This report link is incomplete</h1><p>Part of it may have been cut off when it was copied. Ask your coach to send it again.</p>';
+}
+btn.onclick = () => print();
+addEventListener('hashchange', draw);
+draw();
+</script></body></html>

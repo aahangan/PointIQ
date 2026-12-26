@@ -1,0 +1,41 @@
+// The club app's data rules: node --test tests/club.test.js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { sampleClub, teamGrowth, firstLast, checkDone, parsePlayers, reportData, cleanReport, cleanTeam, pack, unpack, emptyChecks } from '../club/core.js';
+import { reportHTML } from '../club/report.js';
+
+test('growth ignores players measured once', () => {
+  const t = { players: [{ id: 'a' }, { id: 'b' }], checks: emptyChecks() };
+  t.checks[0].scores = { a: { srv: 4 } };
+  t.checks[1].scores = { a: { srv: 6 }, b: { srv: 10 } };
+  assert.equal(teamGrowth(t).diff, 2);
+  assert.equal(firstLast(t, 'b', 'srv').diff, null);
+});
+test('a zero score counts as measured', () => {
+  const t = { players: [{ id: 'a' }], checks: emptyChecks() };
+  t.checks[0].scores = { a: { srv: 0 } };
+  assert.ok(checkDone(t, 0));
+  assert.equal(firstLast(t, 'a', 'srv').now, 0);
+});
+test('rosters paste in the usual shapes', () => {
+  const r = parsePlayers('Number\tName\n7 Maya L.\n#12 Jordan K.\nAva B., 3\n9\tNia S.\tOH\nZoe P.\n\n');
+  assert.deepEqual(r.map((p) => [p.num, p.name]), [['7', 'Maya L.'], ['12', 'Jordan K.'], ['3', 'Ava B.'], ['9', 'Nia S.'], ['', 'Zoe P.']]);
+});
+test('a family link round-trips and holds one player only', async () => {
+  const s = sampleClub(), t = s.teams[0], r = reportData(s.club, t, t.players[0]);
+  const link = await pack(r);
+  assert.deepEqual(cleanReport(await unpack(link)), r);
+  assert.ok(!JSON.stringify(r).includes(t.players[1].name));
+  assert.ok(link.length < 1500, `link is ${link.length} characters`);
+});
+test('a team link round-trips', async () => {
+  const t = cleanTeam(sampleClub().teams[0]);
+  assert.deepEqual(cleanTeam((await unpack(await pack({ team: t }))).team), t);
+});
+test('hostile or broken links cannot inject markup', async () => {
+  const r = cleanReport({ k: 'report', name: '<img src=x onerror=alert(1)>', club: '"><script>', color: 'red;}</style>', s: { srv: ['<b>', 99, -4] }, focus: '__proto__', dates: ['<i>'] });
+  const h = reportHTML(r);
+  assert.ok(!/<img|<script|<\/style|<i>/.test(h));
+  assert.deepEqual(r.s.srv, [null, 10, 0]);
+  assert.equal(await unpack('not-a-link'), null);
+});

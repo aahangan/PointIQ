@@ -17,12 +17,11 @@ import model from './views/model.js';
 import recruit from './views/recruit.js';
 import plans from './views/plans.js';
 import account, { namedFresh } from './views/account.js';
-import hq from './views/hq.js';
 import club from './views/club.js';
 import { helpButton, openHelp } from './onboard.js';
 import { setupBanner, openSetup } from './setup.js';
 
-const VIEWS = [overview, scout, lineup, match, bench, live, reports, practice, roster, data, seasons, model, club, recruit, plans, account, hq];
+const VIEWS = [overview, scout, lineup, match, bench, live, reports, practice, roster, data, seasons, model, club, recruit, plans, account];
 const GROUPS = [
   ['Match day', ['overview', 'scout', 'lineup', 'match', 'bench', 'live']],
   ['Get better', ['reports', 'practice']],
@@ -39,11 +38,20 @@ let authMode = 'signup';
 
 const SYNC_LABEL = { saving: 'Saving…', saved: 'All changes saved', offline: 'Offline — will retry', conflict: 'Updated from your staff' };
 
+// The founder's screen comes from a separate add-on, so load it only where it is installed.
+let addonAsked = false;
+function loadAddon() {
+  if (addonAsked || !cloud.addon || !cloud.me?.user?.admin) return;
+  addonAsked = true;
+  import('./views/hq.js').then((m) => { byId.hq = m.default; if (location.hash === '#hq') route(); else render(); }, (e) => console.warn('Add-on screen not loaded', e));
+}
+
 function nav() {
   const s = getState();
   const org = cloud.enabled && cloud.me ? currentOrg() : null;
   const planName = org ? org.plan_name : planByKey(s.plan).name;
-  const visible = (id) => id !== 'hq' || !!cloud.me?.user?.admin; // Agent HQ: founder only
+  loadAddon();
+  const visible = (id) => !!byId[id] && (id !== 'hq' || !!cloud.me?.user?.admin); // founder only, and only with the add-on
   const links = GROUPS.map(([g, ids]) => `<div class="nav-group"><div class="nav-label">${g}</div>${ids.filter(visible).map((id) => {
     const v = byId[id];
     const locked = v.feature && !can(v.feature);

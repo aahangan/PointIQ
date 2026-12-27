@@ -1,5 +1,6 @@
-// Customer-facing half of the delivery agent: the intake questions, the first-win checklist,
+// Intake questions, the first-win checklist,
 // and in-app help (answered from the FAQ instantly, or queued for the founder).
+// Needs the add-on on the server; without it none of this is shown.
 
 import { cloud, api } from './cloud.js';
 import { esc, toast } from './ui.js';
@@ -8,14 +9,14 @@ let status;           // undefined = not loaded, null = unavailable
 let loading = false;
 
 export function loadOnboarding(force = false) {
-  if (!cloud.enabled || !cloud.me || loading || (status !== undefined && !force)) return;
+  if (!cloud.addon || !cloud.me || loading || (status !== undefined && !force)) return;
   loading = true;
   api('/api/onboarding').then((s) => { status = s; }).catch(() => { status = null; })
     .finally(() => { loading = false; document.dispatchEvent(new Event('pointiq:rerender')); });
 }
 
 export function onboardingPanel() {
-  if (!cloud.enabled || !cloud.me) return '';
+  if (!cloud.addon || !cloud.me) return '';
   loadOnboarding();
   if (!status || status.done) return '';
   const intakeDone = status.steps[0].done;
@@ -46,7 +47,7 @@ document.addEventListener('submit', async (ev) => {
 
 // ---------------------------------------------------------------- help
 export function helpButton() {
-  return cloud.enabled && cloud.me ? '<button class="help-fab" data-action="help" aria-label="Ask a question">? Ask</button>' : '';
+  return cloud.addon && cloud.me ? '<button class="help-fab" data-action="help" aria-label="Ask a question">? Ask</button>' : '';
 }
 
 export async function openHelp() {

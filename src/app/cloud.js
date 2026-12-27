@@ -8,7 +8,7 @@ const read = (k) => { try { return localStorage.getItem(k); } catch { return nul
 const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 export const cloud = {
-  enabled: false, billing: false, trialDays: 14,
+  enabled: false, billing: false, addon: false, trialDays: 14,
   token: read(TOKEN_KEY), me: null, orgId: null, teamId: null, version: 0, role: null,
   status: 'idle', // idle | saving | saved | offline | conflict
 };
@@ -19,7 +19,7 @@ export async function detect() {
     const r = await fetch('api/cloud', { headers: { Accept: 'application/json' } });
     if (!r.ok) return false;
     const d = await r.json();
-    Object.assign(cloud, { enabled: !!d.cloud, billing: !!d.billing, trialDays: d.trial_days || 14 });
+    Object.assign(cloud, { enabled: !!d.cloud, billing: !!d.billing, addon: !!d.addon, trialDays: d.trial_days || 14 });
   } catch { cloud.enabled = false; }
   return cloud.enabled;
 }

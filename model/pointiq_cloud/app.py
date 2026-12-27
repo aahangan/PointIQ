@@ -10,6 +10,8 @@ overwrite each other.
 """
 from __future__ import annotations
 
+import importlib
+import importlib.util
 import hashlib
 import json
 import os
@@ -29,6 +31,7 @@ from .plans import ADMIN_ROLES, PLANS, ROLES, TRIAL_DAYS, TRIAL_PLAN, WRITE_ROLE
 
 ROOT = Path(__file__).resolve().parents[2]  # repository root: index.html, landing.html, src/
 STATIC_FILES = {"index.html", "landing.html", "share.html", "styles.css", "landing.css", "favicon.svg", "model/reports/demo/calibration.png"}
+ADDON = importlib.util.find_spec("pointiq_agents") is not None
 SESSION_DAYS = 30
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PW_METHOD = "pbkdf2:sha256:600000"  # OWASP-recommended; works on every Python build
@@ -485,10 +488,10 @@ def create_app(database: str | None = None, testing: bool = False) -> Flask:
 
     @app.get("/api/cloud")
     def cloud_info():
-        return jsonify({"cloud": True, "billing": bool(os.environ.get("STRIPE_SECRET_KEY")), "trial_days": TRIAL_DAYS})
+        return jsonify({"cloud": True, "billing": bool(os.environ.get("STRIPE_SECRET_KEY")), "trial_days": TRIAL_DAYS, "addon": ADDON})
 
-    # The one-person company: inbox, delivery, marketing and sales agents (Agent HQ).
-    from pointiq_agents.routes import register as register_agents
-    register_agents(app, con, current_user, admins, ApiError)
+    # Optional add-on, installed separately: onboarding, in-app help and the founder's tools.
+    if ADDON:
+        importlib.import_module("pointiq_agents.routes").register(app, con, current_user, admins, ApiError)
 
     return app

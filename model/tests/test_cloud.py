@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import hmac
 import json
 import re
@@ -222,3 +223,10 @@ def test_plans_match_front_end():
         assert sorted(js_features) == sorted(plan["features"]), key
         for interval, price in plan["price"].items():
             assert re.search(r"key: '%s'[^\n]*%s: %d" % (key, interval, price), js), (key, interval)
+
+
+def test_runs_with_or_without_the_addon(client):
+    installed = importlib.util.find_spec("pointiq_agents") is not None
+    assert client.get("/api/cloud").get_json()["addon"] is installed
+    user, _ = signup(client, "coach@example.com")
+    assert client.get("/api/onboarding", headers=auth(user)).status_code == (200 if installed else 404)

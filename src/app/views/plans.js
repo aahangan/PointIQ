@@ -18,7 +18,7 @@ export default {
     const action = (p) => {
       if (p.key === 'starter') return curKey === 'starter' || (!live && s.plan === 'starter') ? '<span class="badge ok">Current plan</span>' : '<span class="note">Always free</span>';
       if (curKey === p.key) return '<span class="badge ok">Current plan</span>';
-      if (p.key === 'club') return '<a class="btn" href="/#demo">Talk to us</a>';
+      if (p.key === 'club') return cloud.enabled ? '<a class="btn" href="/#demo">Talk to us</a>' : '<a class="btn" href="club/report.html">See the club sample</a>';
       if (!live) return `<button class="btn ${p.key === 'program' ? 'btn-primary' : ''}" data-action="set-plan" data-plan="${p.key}">Try it (demo)</button>`;
       if (!isOwner()) return '<span class="note">Ask your account owner to upgrade.</span>';
       return `<button class="btn ${p.key === 'program' ? 'btn-primary' : ''}" data-action="buy" data-plan="${p.key}">Choose ${esc(p.name)}</button>`;

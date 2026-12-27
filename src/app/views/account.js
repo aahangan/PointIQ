@@ -27,9 +27,9 @@ export default {
     if (!cloud.enabled || !cloud.me) {
       root.innerHTML = `
         <header class="page-head"><div><p class="eyebrow">PointIQ Cloud</p><h1>Account</h1></div></header>
-        <section class="panel"><p>You’re using the <b>offline demo</b>: everything stays in this browser and plans can be switched freely to try features.</p>
-          <p>With a PointIQ Cloud account your whole staff signs in to the same team, data syncs between laptops and phones, reports can be shared by link, and billing runs through Stripe.</p>
-          <p class="note">Run the hosted version with <code>python -m pointiq_cloud</code> from the <code>model/</code> folder, or open your team’s PointIQ address.</p></section>`;
+        <section class="panel"><p>This is a <b>demo</b>, so accounts aren’t available here. Everything you enter stays in this browser, and you can switch plans freely to try every feature.</p>
+          <p>With an account, your whole staff signs in to the same team, data syncs between laptops and phones, and reports can be shared by link.</p>
+          <p class="note">To keep a copy of what you enter here, use <b>Back up data</b> in the menu.</p></section>`;
       return;
     }
     const org = currentOrg();

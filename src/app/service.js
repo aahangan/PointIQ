@@ -5,6 +5,9 @@ import { getState, update, team } from './store.js';
 import { buildRotations } from '../engine/lineup.js';
 
 export const DEFAULT_URL = 'http://127.0.0.1:5050';
+
+// The model service only answers pages opened from this computer, so the public demo can't use it.
+export const isLocalPage = (host = globalThis.location?.hostname) => ['localhost', '127.0.0.1', '[::1]'].includes(host);
 import { cloud } from './cloud.js';
 
 // Signed in to PointIQ Cloud the model API is on the same server; locally it's a separate process.

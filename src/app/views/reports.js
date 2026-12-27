@@ -33,7 +33,7 @@ export default {
       const t = team();
       const m = (t.matches || []).find((x) => x.id === open) || (t.matches || [])[0];
       if (!m) return;
-      if (!cloud.enabled || !cloud.me) return shareDialog(null, 'Share links work when you’re signed in to PointIQ Cloud.');
+      if (!cloud.enabled || !cloud.me) return shareDialog(null, 'Share links need a PointIQ account. In the demo, use Print to save this report as a PDF and send that.');
       try { const r = await share('match', matchTitle(m), { match: m, season: activeProfile(t).profile }); shareDialog(r.url); }
       catch (e) { toast(e.message, 'err'); }
     },

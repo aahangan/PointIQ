@@ -47,7 +47,7 @@ export default {
     share: async () => {
       const opp = opponent();
       if (!opp?.report) return;
-      if (!cloud.enabled || !cloud.me) return shareDialog(null, 'Share links work when you’re signed in to PointIQ Cloud.');
+      if (!cloud.enabled || !cloud.me) return shareDialog(null, 'Share links need a PointIQ account. In the demo, use Print to save this report as a PDF and send that.');
       try { const r = await share('scout', `Scouting report: ${opp.name}`, { opponent: opp.name, summary: summarizeReport(opp.report) }); shareDialog(r.url); }
       catch (e) { toast(e.message, 'err'); }
     },

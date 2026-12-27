@@ -3,7 +3,7 @@
 // and switch PointIQ's predictions over to the learned rates.
 
 import { getState, update, team, snapshotLineup } from '../store.js';
-import { call, checkHealth, ralliesToCSV, serviceUrl, DEFAULT_URL } from '../service.js';
+import { call, checkHealth, ralliesToCSV, serviceUrl, isLocalPage, DEFAULT_URL } from '../service.js';
 import { cloud } from '../cloud.js';
 import { esc, pct, intervalPlot, calibrationChart, toast } from '../ui.js';
 
@@ -40,12 +40,13 @@ export default {
     const ev = t.evaluation;
     const svc = s.service || {};
     const ok = cloud.enabled || svc.ok; // on PointIQ Cloud the model runs on the same server
+    const usable = cloud.enabled || isLocalPage(); // the public demo has no model to run
     const btn = (action, label, primary = false, disabled = false) => `<button class="btn${primary ? ' btn-primary' : ''}" data-action="${action}"${busy || disabled ? ' disabled' : ''}>${busy === action ? 'Working…' : label}</button>`;
 
     root.innerHTML = `
       <header class="page-head"><div><p class="eyebrow">${esc(t.name)} · ${rallies.length.toLocaleString()} logged rallies</p><h1>Model lab</h1><p class="lede">PointIQ learns each rotation's side-out and point-scoring odds from real rallies, feeds them into the set model, and checks the predictions against real set results.</p></div></header>
 
-      ${cloud.enabled ? '' : `<section class="panel">
+      ${!usable ? '<section class="panel callout"><b>Learning from your own rallies isn’t available in this demo.</b> You can still log matches here, and Lineup Lab and Match sim work without it.</section>' : cloud.enabled ? '' : `<section class="panel">
         <div class="panel-head"><h2 class="panel-title">Model service</h2><span><span class="dot-status ${ok ? 'on' : svc.checkedAt ? 'off' : ''}"></span>${ok ? `Connected · v${esc(svc.version || '')}` : svc.checkedAt ? 'Not reachable' : 'Not checked'}</span></div>
         <div class="svc">
           <label class="field"><span>Service address</span><input id="svc-url" value="${esc(serviceUrl())}" data-on-change="url" placeholder="${DEFAULT_URL}"></label>
@@ -61,7 +62,7 @@ export default {
         <div class="panel-head"><h2 class="panel-title">Rally log</h2><span class="badge">${matches} matches · ${sets} sets · ${rallies.length.toLocaleString()} rallies</span></div>
         <p>Every match you track in the <a href="#live">Live tracker</a> is saved here rally by rally: rotation, server, score and who won the point. DataVolley files and rally CSVs from the <a href="#data">Import</a> page add to it too.</p>
         <div class="row">
-          ${btn('demo', 'Add a simulated season (demo)', !rallies.length, !ok)}
+          ${usable ? btn('demo', 'Add a simulated season (demo)', !rallies.length, !ok) : ''}
           ${btn('copy', 'Copy as CSV', false, !rallies.length)}
           ${btn('clear', 'Clear log', false, !rallies.length)}
         </div>
@@ -70,21 +71,21 @@ export default {
 
       <section class="panel">
         <div class="panel-head"><h2 class="panel-title">Learned rotation odds</h2>
-          <div class="row" style="margin:0">
+          ${usable ? `<div class="row" style="margin:0">
             <select id="fit-method" aria-label="Estimation method"><option value="hierarchical">Hierarchical Bayes (statsmodels)</option><option value="empirical_bayes">Empirical Bayes (beta-binomial)</option></select>
             ${btn('fit', 'Fit model', true, !ok || rallies.length < 30)}
-          </div>
+          </div>` : ''}
         </div>
-        ${fit ? fitView(fit, t) : '<p class="note">Fit the model to see each rotation’s odds with 80% ranges. Rotations with few rallies are pulled toward the team average instead of swinging wildly.</p>'}
+        ${fit ? fitView(fit, t) : '<p class="note">Shows each rotation’s odds with 80% ranges. Rotations with few rallies are pulled toward the team average instead of swinging wildly.</p>'}
       </section>
 
       <section class="panel">
-        <div class="panel-head"><h2 class="panel-title">Does it predict? Out-of-sample check</h2>${btn('evaluate', 'Run evaluation', !!fit, !ok || rallies.length < 300)}</div>
+        <div class="panel-head"><h2 class="panel-title">Does it predict? Out-of-sample check</h2>${usable ? btn('evaluate', 'Run evaluation', !!fit, !ok || rallies.length < 300) : ''}</div>
         ${ev ? evalView(ev) : '<p class="note">Splits your matches into five groups, fits on four, and predicts every rally state in the fifth: “we’re up 18–16 in R3 and serving — what are the odds we win this set?” It compares those odds to what actually happened and to a baseline that only looks at the score. Needs at least 300 rallies.</p>'}
       </section>
 
       <section class="panel">
-        <div class="panel-head"><h2 class="panel-title">Exact model vs simulation</h2>${btn('cross', 'Run cross-check', false, !ok || !fit)}</div>
+        <div class="panel-head"><h2 class="panel-title">Exact model vs simulation</h2>${usable ? btn('cross', 'Run cross-check', false, !ok || !fit) : ''}</div>
         ${cross ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Start</th><th>First serve</th><th class="num">Exact (Markov chain)</th><th class="num">20,000 simulated sets</th><th class="num">Gap (std. errors)</th></tr></thead><tbody>
           ${cross.map((c) => `<tr><td>R${c.start + 1}</td><td>${c.first_serve === 'us' ? 'Us' : 'Them'}</td><td class="num">${pct(c.exact, 2)}</td><td class="num">${pct(c.monte_carlo, 2)}</td><td class="num">${c.z.toFixed(2)}</td></tr>`).join('')}
         </tbody></table></div><p class="note">The set model is solved exactly; the simulation plays it out by brute force. Gaps under about 3 standard errors mean they agree.</p>`
@@ -100,7 +101,7 @@ export default {
     }),
     copy: () => {
       const dlg = document.getElementById('dialog');
-      dlg.innerHTML = `<form method="dialog" class="dlg"><h2>Rally log (CSV)</h2><p>Save as <code>rallies.csv</code>, then run <code>python -m pointiq_model evaluate rallies.csv</code> for a full report with a calibration chart.</p><textarea id="backup-text" readonly rows="10">${esc(ralliesToCSV(team().rallies || []))}</textarea><div class="row"><button class="btn btn-primary" type="button" data-action="copy-backup">Copy</button><button class="btn" value="close">Close</button></div></form>`;
+      dlg.innerHTML = `<form method="dialog" class="dlg"><h2>Rally log (CSV)</h2><p>${cloud.enabled || !isLocalPage() ? 'Copy this into a file named <code>rallies.csv</code> to open it in a spreadsheet.' : 'Save as <code>rallies.csv</code>, then run <code>python -m pointiq_model evaluate rallies.csv</code> for a full report with a calibration chart.'}</p><textarea id="backup-text" readonly rows="10">${esc(ralliesToCSV(team().rallies || []))}</textarea><div class="row"><button class="btn btn-primary" type="button" data-action="copy-backup">Copy</button><button class="btn" value="close">Close</button></div></form>`;
       dlg.showModal();
     },
     clear: () => {

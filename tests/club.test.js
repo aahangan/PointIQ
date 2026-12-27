@@ -39,3 +39,33 @@ test('hostile or broken links cannot inject markup', async () => {
   assert.deepEqual(r.s.srv, [null, 10, 0]);
   assert.equal(await unpack('not-a-link'), null);
 });
+
+import { totals, growthSE, isClear, clubSeason, noteSkills, STARTERS } from '../club/core.js';
+test('totals compare only checks with the same skills', () => {
+  assert.deepEqual(totals({ srv: [4, null, 8], pas: [4, 5, 6] }), { of: 20, cols: [{ i: 0, v: 8 }, { i: 2, v: 14 }] });
+  assert.deepEqual(totals({ srv: [null, null, null] }), { of: 0, cols: [] });
+  assert.deepEqual(totals({ srv: [4, 6, null], pas: [5, null, null] }), { of: 10, cols: [{ i: 0, v: 4 }, { i: 1, v: 6 }] });
+});
+test('luck alone rarely counts as a clear gain', () => {
+  let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let hits = 0; const N = 2000;
+  for (let k = 0; k < N; k++) {
+    const t = { players: Array.from({ length: 10 }, (_, i) => ({ id: `p${i}` })), checks: emptyChecks() };
+    for (const c of [0, 1]) for (const p of t.players) t.checks[c].scores[p.id] = Object.fromEntries(['srv', 'pas', 'atk', 'def'].map((id) => [id, Array.from({ length: 10 }, () => rnd() < 0.5).filter(Boolean).length]));
+    if (isClear(t, teamGrowth(t).diff)) hits++;
+  }
+  assert.ok(hits / N > 0.02 && hits / N < 0.07, `false alarms: ${hits / N}`);
+});
+test('one player, unmeasured teams and the club summary do not break', () => {
+  const t = { players: [{ id: 'a' }], checks: emptyChecks() };
+  assert.equal(growthSE(t), null); assert.equal(isClear(t, null), false);
+  assert.equal(clubSeason([t]).n, 0); assert.deepEqual(noteSkills(t, 'a'), { good: [], next: [] });
+  const c = clubSeason(sampleClub().teams); assert.equal(c.n, 60); assert.ok(c.up <= 60);
+});
+test('sent sample reports have notes, and the Spanish report has no English labels', () => {
+  const s = sampleClub();
+  for (const t of s.teams) for (const p of t.players) if (p.copied) assert.ok(p.good && p.next, p.name);
+  const h = reportHTML({ ...reportData(s.club, s.teams[0], s.teams[0].players[0]), good: '', next: '' }, 'es');
+  assert.ok(!/Serving|Passing|Attacking|Defense|Approach|First check|Try at home|Coach /.test(h));
+  assert.ok(Object.values(STARTERS).every((x) => x.good.length === 2 && x.next.length === 2));
+});

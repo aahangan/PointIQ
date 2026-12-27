@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PointIQ for volleyball clubs</title><meta name="description" content="Three short skills checks a season, and a progress report every family can read."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..120,400..850&display=swap"><link rel="stylesheet" href="club.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PointIQ for volleyball clubs</title><meta name="description" content="Three short skills checks a season, and a progress report every family can read."><meta property="og:title" content="Show every family how their player got better"><meta property="og:description" content="Three short skills checks a season, and a progress report every family can read."><meta property="og:image" content="https://aahangan.github.io/PointIQ/club/preview.png"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..120,400..850&display=swap"><link rel="stylesheet" href="club.css"></head>
 <body>
 <header class="hero">
 <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -10,15 +10,15 @@
 <nav class="wrap"><a class="logo" href="./">PointIQ</a><a class="btn ghost" href="app.html">Open the app</a></nav>
 <div class="wrap in"><div><h1>Show every family how their player got better.</h1>
 <p>Your coaches run three short skills checks a season. PointIQ turns them into a progress report for each family, and shows you which teams are improving.</p>
-<div class="row"><a class="btn ball" href="app.html">Try it with a sample club</a></div><p class="fine">Free to try. No sign-up.</p></div>
+<div class="row"><a class="btn ball" href="app.html">Try it with a sample club</a><a class="btn ghost" href="report.html">Put your club on a report</a></div><p class="fine">Free to try. No sign-up.</p></div>
 <div id="hero"></div></div></header>
 
 <section class="band"><div class="wrap"><h2>One practice block, three times a season</h2><p class="lead">No stat crew, no video, no new software for coaches to learn. A phone and a ball cart are enough.</p>
 <ol class="steps"><li><div class="art" id="a1"></div><h3>Count ten tries</h3><p>Each player gets ten serves, passes, swings and digs. The coach slides to the number made.</p></li>
-<li><div class="art"><p class="quote"><b>What’s going well</b><br>Calls every ball now, early and loud.</p><p class="quote"><b>Working on next</b><br>Getting feet to short serves.</p></div><h3>Add two sentences</h3><p>What’s going well, and what comes next. PointIQ suggests a drill to try at home.</p></li>
-<li><div class="art"><p class="msg">Maya’s midseason report is ready. Here’s the link!</p></div><h3>Send the link</h3><p>Text it, email it or print it. Families open it on their phone with nothing to install.</p></li></ol></div></section>
+<li><div class="art"><p class="quote"><b>What’s going well</b><br>Calls every ball now, early and loud.</p><p class="quote"><b>Working on next</b><br>Getting feet to short serves.</p></div><h3>Add two sentences</h3><p>What’s going well, and what comes next. Coaches can start from ideas based on the player’s scores, and add a drill to try at home.</p></li>
+<li><div class="art"><p class="msg">Maya’s midseason report is ready. Here’s the link!</p></div><h3>Send the link</h3><p>Text it, email it or print it. Families open it on their phone, in English or Spanish, with nothing to install.</p></li></ol></div></section>
 
-<section class="band dir"><div class="wrap"><h2>See which teams are improving before the season is over</h2><p class="lead">Tournament results also depend on who you drew. This looks at the players: where each team started, and where it is now.</p><div class="sheet" id="teams"></div><p style="margin-top:12px;font-size:14px">Sample club. Scores are the average number made out of ten, across four skills.</p></div></section>
+<section class="band dir"><div class="wrap"><h2>See which teams are improving before the season is over</h2><p class="lead">Tournament results also depend on who you drew. This looks at the players: where each team started, where it is now, and whether the change is bigger than luck.</p><div class="sheet" id="teams"></div><p style="margin-top:12px;font-size:14px">Sample club. Scores are the average number made out of ten, across four skills.</p><div class="row" style="margin-top:20px"><a class="btn" href="app.html#season">See the one-page season summary</a></div></div></section>
 
 <section class="band"><div class="wrap"><h2>What directors will want to know</h2><div class="qa">
 <div><h3>Can a coach inflate the scores?</h3><p>They could, which is why the check counts balls instead of asking for opinions. For the cleanest comparison, have someone from another team do the counting.</p></div>
@@ -29,11 +29,12 @@
 <section class="band end"><div class="wrap"><h2>Paste in one roster and see your first report</h2><div class="row"><a class="btn ball" href="app.html#new">Start with my team</a><a class="btn ghost" href="app.html">Look around first</a></div></div></section>
 <footer class="wrap foot"><span>PointIQ, built by a student at UCLA</span><a href="../">PointIQ for college programs</a></footer>
 <script type="module">
-import { sampleClub, reportData } from './core.js';
+import { sampleClub, reportData, myBrand } from './core.js';
 import { reportHTML, pips } from './report.js';
 import { teamRow } from './rows.js';
-const s = sampleClub(), $ = (id) => document.getElementById(id);
-$('hero').innerHTML = reportHTML({ ...reportData(s.club, s.teams[0], s.teams[0].players[0]), focus: '' });
+const s = sampleClub(); Object.assign(s.club, myBrand());
+const $ = (id) => document.getElementById(id);
+$('hero').innerHTML = reportHTML({ ...reportData(s.club, s.teams[0], s.teams[0].players[0]), focus: '', good: '', next: '' });
 $('a1').innerHTML = [['Maya L.', 8], ['Ava B.', 6], ['Jordan K.', 7]].map(([n, v]) => `<div class="mini"><span>${n}</span>${pips(null, v)}<span>${v}</span></div>`).join('');
-$('teams').innerHTML = s.teams.slice(0, 5).map((t) => teamRow(t)).join('');
+$('teams').innerHTML = [0, 2, 1, 4, 3].map((i) => s.teams[i]).map((t) => teamRow(t)).join('');
 </script></body></html>

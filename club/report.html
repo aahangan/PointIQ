@@ -1,18 +1,48 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Player progress report</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..120,400..850&display=swap"><link rel="stylesheet" href="club.css"></head>
-<body class="page"><p id="demo" class="noprint" hidden><b>Sample report.</b> This is what a family sees. <a href="./">See how coaches make one</a></p><div id="out"><p>Opening report…</p></div><button class="btn noprint" id="print" hidden>Print or save as PDF</button>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Player progress report</title><meta property="og:title" content="Player progress report"><meta property="og:description" content="Skills, coach’s notes and what to work on next."><meta property="og:image" content="https://aahangan.github.io/PointIQ/club/preview.png"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..120,400..850&display=swap"><link rel="stylesheet" href="club.css"></head>
+<body class="page">
+<form id="demo" class="mine noprint" hidden><p><b>This is what a family gets.</b> See it with your club’s name and color.</p>
+<div class="mine-in"><input id="b-name" maxlength="60" placeholder="Your club’s name" aria-label="Your club’s name" autocomplete="organization"><input type="color" id="b-color" aria-label="Your club’s color"></div></form>
+<div id="out"><p>Opening report…</p></div>
+<div id="acts" class="row noprint" hidden><button class="btn" id="lang"></button><button class="btn" id="pic"></button><button class="btn" id="print"></button></div>
+<nav id="more" class="more noprint" hidden><h2>How a coach makes this</h2><p>Count ten tries at each skill on a phone, three times a season. Then write two sentences, or start from an idea based on the player’s scores.</p>
+<a class="btn main" href="app.html#player/s0/t0p7">Finish a report as the coach</a><a class="btn" href="app.html">See all teams as the director</a><a href="./">How PointIQ works</a></nav>
+<p id="say" role="status" class="fine"></p>
 <script type="module">
-import { unpack, cleanReport, sampleClub, reportData } from './core.js';
-import { reportHTML } from './report.js';
-const out = document.getElementById('out'), btn = document.getElementById('print');
-async function draw() {
-  const demo = !location.hash.slice(1), s = sampleClub();
-  document.getElementById('demo').hidden = !demo;
-  const r = demo ? reportData(s.club, s.teams[0], s.teams[0].players[0]) : cleanReport(await unpack(location.hash.slice(1)));
-  btn.hidden = !r;
-  if (r) { out.innerHTML = reportHTML(r); document.title = r.name + ' progress report'; }
-  else out.innerHTML = '<h1>This report link is incomplete</h1><p>Part of it may have been cut off when it was copied. Ask your coach to send it again.</p>';
+import { unpack, cleanReport, sampleClub, reportData, myBrand, setBrand } from './core.js';
+import { reportHTML, reportPicture } from './report.js';
+const $ = (id) => document.getElementById(id);
+const UI = { en: ['Ver en español', 'Save as a picture', 'Print or save as PDF', 'The coach’s notes stay in the language they were written in.'], es: ['View in English', 'Guardar como imagen', 'Imprimir o guardar en PDF', 'Las notas aparecen en el idioma en que se escribieron.'] };
+let lang = /^es\b/i.test(navigator.language) ? 'es' : 'en', r = null;
+function show() {
+  $('acts').hidden = !r;
+  if (!r) { $('out').innerHTML = '<h1>This report link is incomplete</h1><p>Part of it may have been cut off when it was copied. Ask your coach to send it again.</p>'; return; }
+  document.documentElement.lang = lang;
+  $('out').innerHTML = reportHTML(r, lang);
+  [$('lang').textContent, $('pic').textContent, $('print').textContent] = UI[lang];
+  document.title = lang === 'es' ? `Informe de progreso de ${r.name}` : `${r.name} progress report`;
 }
-btn.onclick = () => print();
-addEventListener('hashchange', draw);
-draw();
+async function load() {
+  const demo = !location.hash.slice(1);
+  $('demo').hidden = $('more').hidden = !demo;
+  if (demo) {
+    const s = sampleClub(), b = myBrand();
+    Object.assign(s.club, b);
+    $('b-name').value = b?.name || ''; $('b-color').value = s.club.color;
+    r = reportData(s.club, s.teams[0], s.teams[0].players[0]);
+  } else r = cleanReport(await unpack(location.hash.slice(1)));
+  document.body.classList.add('play');
+  show();
+}
+const mine = () => { const n = $('b-name').value.trim(); r.club = n || 'Bayside Volleyball'; r.color = $('b-color').value; setBrand(n, r.color); document.body.classList.remove('play'); show(); };
+$('b-name').oninput = $('b-color').oninput = mine;
+$('demo').onsubmit = (e) => { e.preventDefault(); $('b-name').blur(); };
+$('lang').onclick = () => { lang = lang === 'es' ? 'en' : 'es'; document.body.classList.remove('play'); show(); $('say').textContent = r.good || r.next ? UI[lang][3] : ''; };
+$('print').onclick = () => print();
+$('pic').onclick = async () => {
+  const blob = await reportPicture(r, lang), file = new File([blob], `${r.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/-$/, '')}-progress.png`, { type: 'image/png' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+addEventListener('hashchange', load);
+load();
 </script></body></html>

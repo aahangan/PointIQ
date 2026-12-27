@@ -10,6 +10,13 @@ export const DRILLS = [
   { id: 'def', name: 'Defense', how: 'Ten driven balls each. Count digs a teammate could play.', made: 'playable digs',
     home: 'Start in a low base. Have someone roll balls left and right, and get two feet behind each one for 2 minutes.' },
 ];
+// Note starters. A coach taps one that is true and edits it; nothing is written for them.
+export const STARTERS = {
+  srv: { good: ['Uses the same toss and routine on every serve now.', 'Goes after a target on serves instead of just getting the ball over.'], next: ['Keeping the toss in front so contact is the same each time.', 'Finishing the serve with weight moving toward the net.'] },
+  pas: { good: ['Gets the platform out early and holds it still.', 'Calls the ball before moving to it.'], next: ['Getting feet to the ball on short serves instead of reaching.', 'Facing the server and angling the platform to the setter.'] },
+  atk: { good: ['Waits for the set, then takes a fast last two steps.', 'Finds open court when the block is up.'], next: ['Starting the approach later so the last two steps are the fastest.', 'Contacting the ball high and in front of the hitting shoulder.'] },
+  def: { good: ['Stays low until the hitter swings.', 'Goes after every ball, even the ones that look out of reach.'], next: ['Being stopped and low before the hitter makes contact.', 'Digging the ball up high so a teammate has time to get there.'] },
+};
 export const CHECKS = ['Start', 'Midseason', 'End'];
 export const DEFAULT_COLOR = '#2446c8';
 
@@ -46,6 +53,44 @@ export function teamGrowth(team) {
   const ok = per.filter((x) => x.n);
   const mean = (k) => (ok.length ? ok.reduce((s, x) => s + x[k], 0) / ok.length : null);
   return { per, then: mean('then'), now: mean('now'), diff: mean('diff') };
+}
+
+// Is a team's growth bigger than the luck in ten-try counts? Two standard errors, treating each
+// try as a coin weighted by the score. The +1/+2 keeps a 0 or a 10 from claiming no luck at all.
+const luck = (x) => { const p = (x + 1) / 12; return 10 * p * (1 - p); };
+export function growthSE(team, ids = DRILLS.map((d) => d.id)) {
+  const per = ids.map((id) => {
+    const xs = team.players.map((p) => firstLast(team, p.id, id)).filter((x) => x.diff !== null);
+    return xs.length ? xs.reduce((a, x) => a + luck(x.then) + luck(x.now), 0) / xs.length ** 2 : null;
+  }).filter((v) => v !== null);
+  return per.length ? Math.sqrt(per.reduce((a, v) => a + v, 0)) / per.length : null;
+}
+export function isClear(team, diff, ids) { const se = growthSE(team, ids); return diff !== null && se !== null && Math.abs(diff) > 2 * se; }
+
+// One player's total made at each check, using only checks that have every skill in the latest one.
+export function totals(s) {
+  const has = (id, i) => (s[id]?.[i] ?? null) !== null;
+  const last = [2, 1, 0].find((i) => DRILLS.some((d) => has(d.id, i)));
+  if (last === undefined) return { of: 0, cols: [] };
+  const ids = DRILLS.map((d) => d.id).filter((id) => has(id, last));
+  return { of: ids.length * 10, cols: CHECKS.map((_, i) => i).filter((i) => ids.every((id) => has(id, i))).map((i) => ({ i, v: ids.reduce((a, id) => a + s[id][i], 0) })) };
+}
+
+// Whole-club numbers for the season summary. Counts only players measured at least twice.
+export function clubSeason(teams) {
+  const ps = teams.flatMap((t) => t.players.map((p) => totals(Object.fromEntries(DRILLS.map((d) => [d.id, t.checks.map((c) => c.scores[p.id]?.[d.id] ?? null)]))).cols)).filter((c) => c.length > 1);
+  const per = DRILLS.map((d) => {
+    const xs = teams.flatMap((t) => t.players.map((p) => firstLast(t, p.id, d.id))).filter((x) => x.diff !== null);
+    const avg = (k) => (xs.length ? xs.reduce((a, x) => a + x[k], 0) / xs.length : null);
+    return { id: d.id, then: avg('then'), now: avg('now'), diff: avg('diff') };
+  });
+  return { n: ps.length, up: ps.filter((c) => c[c.length - 1].v > c[0].v).length, per };
+}
+
+// Skills to suggest notes about: most improved first, and lowest score first.
+export function noteSkills(team, pid) {
+  const x = DRILLS.map((d) => ({ id: d.id, ...firstLast(team, pid, d.id) })).filter((v) => v.now !== null);
+  return { good: [...x].sort((a, b) => (b.diff ?? 0) - (a.diff ?? 0) || b.now - a.now).slice(0, 2).map((v) => v.id), next: [...x].sort((a, b) => a.now - b.now).slice(0, 2).map((v) => v.id) };
 }
 
 // A check counts as done when 70% of the roster has at least one score.
@@ -132,11 +177,16 @@ export async function unpack(str) {
   } catch { return null; }
 }
 
+// A visitor's own club name and color, set on the sample report. Kept in this browser only.
+const BRAND = 'pointiq.brand';
+export function myBrand() { try { const b = JSON.parse(localStorage.getItem(BRAND)); return b?.name ? { name: text(b.name, 60), color: okColor(b.color) } : null; } catch { return null; } }
+export function setBrand(name, color) { try { if (name) localStorage.setItem(BRAND, JSON.stringify({ name, color })); else localStorage.removeItem(BRAND); } catch { /* the page still updates */ } }
+
 export function seasonNow(d = new Date()) {
   const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
   return `${y}–${String(y + 1).slice(2)}`;
 }
-export const niceDate = (s) => (/^\d{4}-\d\d-\d\d$/.test(s) ? new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
+export const niceDate = (s, lang = 'en-US', opt = { month: 'short', day: 'numeric' }) => (/^\d{4}-\d\d-\d\d$/.test(s) ? new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)).toLocaleDateString(lang, opt) : '');
 
 // A made-up club from last season, so the first screen shows a finished year.
 export function sampleClub() {
@@ -166,5 +216,11 @@ export function sampleClub() {
   const p = teams[0].players[0];
   Object.assign(p, { num: '7', good: 'Calls every ball now, early and loud. The rest of the back row has started doing it too.', next: 'Getting feet to the ball on short serves instead of reaching for it.', focus: 'pas' });
   [[4, 4, 5, 3, 88], [6, 5, 5, 5, 89], [8, 6, 7, 6, 90.5]].forEach((v, c) => { teams[0].checks[c].scores[p.id] = { srv: v[0], pas: v[1], atk: v[2], def: v[3], touch: v[4] }; });
+  // Every report marked as sent has its notes written.
+  teams.forEach((t) => t.players.forEach((q, i) => {
+    if (!q.copied || q.good) return;
+    const k = noteSkills(t, q.id), g = k.good[i % 2], n = k.next[(i >> 1) % 2];
+    q.good = STARTERS[g].good[i % 2]; q.next = STARTERS[n].next[(i >> 1) % 2]; q.focus = n;
+  }));
   return { v: 1, club: { name: 'Bayside Volleyball', color: '#131a33', sample: true }, teams };
 }

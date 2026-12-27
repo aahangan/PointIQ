@@ -1,4 +1,4 @@
-import { DRILLS, CHECKS, uid, esc, score, touchIn, emptyChecks, firstLast, teamGrowth, checkDone, parsePlayers, reportData, cleanTeam, cleanState, pack, unpack, seasonNow, niceDate, sampleClub, okColor } from './core.js';
+import { DRILLS, STARTERS, CHECKS, uid, esc, score, touchIn, emptyChecks, firstLast, teamGrowth, isClear, clubSeason, noteSkills, checkDone, parsePlayers, reportData, cleanTeam, cleanState, pack, unpack, seasonNow, niceDate, sampleClub, okColor, inkOn, myBrand } from './core.js';
 import { reportHTML, pips } from './report.js';
 import { teamRow, signed } from './rows.js';
 
@@ -6,8 +6,11 @@ const KEY = 'pointiq.club.v1';
 const $ = (id) => document.getElementById(id);
 const main = $('main'), dlg = $('dlg');
 let S = load(), drill = 'srv', loc = '', sort = 'growth', warned = false;
+brand();
 
 function load() { try { return cleanState(JSON.parse(localStorage.getItem(KEY))) || sampleClub(); } catch { return sampleClub(); } }
+// Someone who put their club's name on the sample report sees it here too.
+function brand() { const b = myBrand(); if (b && S.club.sample) Object.assign(S.club, b); }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch { if (!warned) toast('This browser is blocking storage, so changes will be lost when you close the tab.'); warned = true; }
@@ -25,13 +28,32 @@ function clubView() {
   if (!locs.includes(loc)) loc = '';
   const list = S.teams.filter((t) => !loc || t.loc === loc).map((t) => ({ t, g: teamGrowth(t).diff }));
   list.sort(sort === 'name' ? (a, b) => a.t.name.localeCompare(b.t.name, 'en', { numeric: true }) : (a, b) => (b.g ?? -99) - (a.g ?? -99));
-  const rated = list.filter((x) => x.g !== null), up = rated.filter((x) => x.g >= 0.5).length;
-  main.innerHTML = `<h1>${!list.length ? 'Add your first team' : !rated.length ? 'Growth shows here after a second skills check' : `${up} of ${rated.length} ${rated.length === 1 ? 'team is' : 'teams are'} clearly improving`}</h1>
-    <p class="sub">${rated.length ? 'Average number made out of ten, across four skills. Teams that start low have more room to grow, so read the start and the change together.' : 'Each team runs three short skills checks a season.'}</p>
+  const rated = list.filter((x) => x.g !== null), up = rated.filter((x) => x.g > 0 && isClear(x.t, x.g)).length;
+  const flat = rated.filter((x) => !(x.g > 0 && isClear(x.t, x.g)));
+  main.innerHTML = `<h1>${!list.length ? 'Add your first team' : !rated.length ? 'Growth shows here after a second skills check' : !up ? 'No clear gains yet' : `${up} of ${rated.length} ${rated.length === 1 ? 'team is' : 'teams are'} clearly improving`}</h1>
+    <p class="sub">${rated.length ? 'Average number made out of ten, across four skills. “Clear” means the change is bigger than luck usually explains. Teams that start low have more room to grow.' : 'Each team runs three short skills checks a season.'}</p>
     <div class="tools">${locs.length > 1 ? `<select id="loc" aria-label="Location"><option value="">All locations</option>${locs.map((l) => `<option ${l === loc ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
       ${list.length > 1 ? `<select id="sort" aria-label="Sort teams"><option value="growth">Most improved first</option><option value="name" ${sort === 'name' ? 'selected' : ''}>By team name</option></select>` : ''}
-      <button class="btn gap ${list.length ? '' : 'main'}" data-do="new">Add a team</button></div>
-    <div>${list.map(({ t }) => teamRow(t, `#team/${t.id}`)).join('')}</div>`;
+      <button class="btn gap ${list.length ? '' : 'main'}" data-do="new">Add a team</button>${rated.length ? '<a class="btn main" href="#season">Season summary</a>' : ''}</div>
+    <div>${list.map(({ t }) => teamRow(t, `#team/${t.id}`)).join('')}</div>
+    ${flat.length ? `<section class="look"><h2>Where to look first</h2>${flat.map(({ t }) => lookAt(t)).join('')}</section>` : ''}
+    ${rated.length ? `<section class="skills"><h2>What each team is getting better at</h2><p class="sub">Change per player since the first check. Orange is a clear gain. Gray is too close to call.</p>
+    <div class="tbl"><table class="heat"><thead><tr><th>Team</th>${DRILLS.map((d) => `<th>${d.name}</th>`).join('')}</tr></thead><tbody>${rated.map(({ t }) => `<tr><td><a href="#team/${t.id}">${esc(t.name)}</a></td>${teamGrowth(t).per.map((x) => `<td><span class="${isClear(t, x.diff, [x.id]) ? (x.diff > 0 ? 'hot' : 'low') : ''}">${signed(x.diff)}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}`;
+}
+
+// Points at a practice to watch. It never calls a coach good or bad: one flat number can't show that.
+function lookAt(t) {
+  const g = teamGrowth(t), x = g.per.filter((v) => v.n).sort((a, b) => a.now - b.now)[0], d = DRILLS.find((v) => v.id === x.id);
+  return `<p><a href="#team/${t.id}">${esc(t.name)}</a> went from ${g.then.toFixed(1)} to ${g.now.toFixed(1)}, ${isClear(t, g.diff) ? 'a clear drop' : 'too small a change to call'}. ${d.name} is the lowest score now, at ${x.now.toFixed(1)}, so that’s a good practice to watch first.</p>`;
+}
+
+function seasonView() {
+  const c = clubSeason(S.teams), season = S.teams[0]?.season || seasonNow();
+  main.innerHTML = `<a class="back noprint" href="#">All teams</a><div class="tools noprint" style="margin-top:8px"><p class="sub" style="margin:0">One page for your board, your tryout table or a parent meeting. It names no players, teams or coaches.</p><button class="btn main gap" data-do="printpage">Print or save as PDF</button></div>
+    <article class="season" style="--club:${S.club.color};--on:${inkOn(S.club.color)}"><header><div>${esc(S.club.name)} · ${esc(season)}</div>
+    <h1>${c.n ? `${c.up} of ${c.n} players make more than they did at their first check` : 'This fills in after a second skills check'}</h1></header>
+    <div class="s-body">${c.per.filter((x) => x.diff !== null).map((x) => { const d = DRILLS.find((v) => v.id === x.id), lo = Math.min(x.then, x.now); return `<div class="s-row"><div><b>${d.name}</b><small>${d.made}</small></div><div class="track"><i style="left:0;width:${lo * 10}%"></i><i class="${x.diff >= 0 ? 'g' : 'd'}" style="left:${lo * 10}%;width:${Math.abs(x.diff) * 10}%"></i></div><div class="s-num">${x.then.toFixed(1)} to <b>${x.now.toFixed(1)}</b></div></div>`; }).join('')}
+    <footer>${S.teams.length} ${S.teams.length === 1 ? 'team' : 'teams'}. Scores are out of ten. Each player gets ten tries at each skill, up to three times a season. Averages use players checked at least twice. If nothing had really changed, about half of players would still score higher by luck. Some improvement comes with age and time, not coaching alone.${S.club.sample ? ' <b>Made-up club.</b>' : ''}</footer></div></article>`;
 }
 
 function teamView(t) {
@@ -39,13 +61,13 @@ function teamView(t) {
   const best = g.per.filter((x) => x.n).sort((a, b) => b.diff - a.diff);
   const nm = (id) => DRILLS.find((d) => d.id === id).name;
   const h = g.diff === null ? (checkDone(t, 0) ? 'Starting point is in' : 'Ready for the first skills check')
-    : best[0].diff >= 0.5 ? `${nm(best[0].id)} improved most, by ${best[0].diff.toFixed(1)} per player` : 'No clear growth yet';
+    : best[0].diff > 0 && isClear(t, best[0].diff, [best[0].id]) ? `${nm(best[0].id)} improved most, by ${best[0].diff.toFixed(1)} per player` : 'No clear growth yet';
   const cell = (p, id) => { const x = firstLast(t, p.id, id); return x.now === null ? '–' : `${x.now}${x.diff ? `<span class="${x.diff > 0 ? 'up' : 'dn'}">${signed(x.diff, id === 'touch' && x.diff % 1 ? 1 : 0)}</span>` : ''}`; };
   main.innerHTML = `<a class="back" href="#">All teams</a><h1>${esc(t.name)}: ${h}</h1>
     <p class="sub">${[t.coach && `Coach ${t.coach}`, t.loc, t.season, `${t.players.length} players`].filter(Boolean).map(esc).join(', ')}</p>
     <div class="stage">${CHECKS.map((c, i) => `<a href="#check/${t.id}/${i}" class="${i === nx ? 'due' : ''}"><b>${c} check</b><span>${checkDone(t, i) ? `Done${t.checks[i].date ? ` ${niceDate(t.checks[i].date)}` : ''}` : i === nx ? 'Up next' : 'Not yet'}</span></a>`).join('')}</div>
     <div class="tbl"><table><thead><tr><th>Player</th>${DRILLS.map((d) => `<th>${d.name}</th>`).join('')}<th>Touch (in)</th><th>Report</th></tr></thead><tbody>
-    ${t.players.map((p) => `<tr><td><a href="#player/${t.id}/${p.id}">${label(p)}</a></td>${DRILLS.map((d) => `<td>${cell(p, d.id)}</td>`).join('')}<td>${cell(p, 'touch')}</td><td>${p.copied ? 'Link copied' : p.good || p.next ? 'Written' : 'Needs a note'}</td></tr>`).join('')}</tbody></table></div>
+    ${t.players.map((p) => `<tr><td><a href="#player/${t.id}/${p.id}">${label(p)}</a></td>${DRILLS.map((d) => `<td>${cell(p, d.id)}</td>`).join('')}<td>${cell(p, 'touch')}</td><td>${p.copied ? 'Sent' : p.good || p.next ? 'Written' : 'Needs a note'}</td></tr>`).join('')}</tbody></table></div>
     <div class="tools" style="margin-top:22px"><button class="btn main" data-do="send" data-t="${t.id}">Copy link for my director</button><button class="btn" data-do="printall" data-t="${t.id}">Print all reports</button><button class="btn" data-do="edit" data-t="${t.id}">Edit team</button></div>`;
 }
 
@@ -60,7 +82,7 @@ function checkView(t, i) {
       ? `<div class="try" data-p="${p.id}"><b>${label(p)}</b><div class="slide">${pips(null, v ?? 0)}<input type="range" min="0" max="10" step="1" value="${v ?? 0}" aria-label="${esc(p.name)}, ${d.name}"></div><output>${v ?? '–'}</output><button class="x" data-do="clear" aria-label="Clear ${esc(p.name)}">×</button></div>`
       : `<div class="try t" data-p="${p.id}"><b>${label(p)}</b><input type="number" inputmode="decimal" min="48" max="160" step="0.5" value="${v ?? ''}" aria-label="${esc(p.name)}, approach touch in inches"></div>`; }).join('')}
     <div class="tools" style="margin-top:22px">${drill === 'touch' ? '' : `<button class="btn main" data-do="nextdrill">Next: ${[...DRILLS.map((x) => x.name), 'Touch'][DRILLS.indexOf(d) + 1]}</button>`}<a class="btn ${drill === 'touch' ? 'main' : ''}" href="#team/${t.id}">Finish check</a></div>`;
-  const put = (pid, v) => { (c.scores[pid] ||= {})[drill] = v; if (!c.date) c.date = $('cdate').value || today(); save(); };
+  const put = (pid, v) => { (c.scores[pid] ||= {})[drill] = v; if (!c.date) c.date = $('cdate').value || today(); t.players.find((p) => p.id === pid).copied = false; save(); };
   $('cdate').onchange = (e) => { c.date = e.target.value; save(); };
   main.querySelectorAll('.try').forEach((row) => {
     const inp = row.querySelector('input'), pid = row.dataset.p;
@@ -77,17 +99,28 @@ function checkView(t, i) {
 }
 
 function playerView(t, p) {
-  const i = t.players.indexOf(p), nx = t.players[i + 1];
+  const i = t.players.indexOf(p), nx = t.players[i + 1], sk = noteSkills(t, p.id), phone = !!navigator.share && matchMedia('(pointer:coarse)').matches;
+  const chips = (k) => (sk[k].length ? `<div class="chips" role="group" aria-label="Ideas">${sk[k].flatMap((id) => STARTERS[id][k].map((s) => `<button type="button" class="chip" data-do="idea" data-k="${k}" data-s="${id}">${s}</button>`)).join('')}</div>` : '');
   const F = [['good', 'What’s going well', 'One specific thing you saw. “Calls every ball now” beats “great attitude.”'], ['next', 'Working on next', 'One thing to focus on before the next check.']];
-  main.innerHTML = `<a class="back" href="#team/${t.id}">${esc(t.name)}</a><div class="two"><div><h1>${esc(p.name)}</h1><p class="sub">Write two sentences, then send the family their link.</p>
-    ${F.map(([k, l, h]) => `<label class="field" for="f-${k}">${l}<small>${h}</small><textarea id="f-${k}" rows="3" maxlength="600">${esc(p[k])}</textarea></label>`).join('')}
+  main.innerHTML = `<a class="back" href="#team/${t.id}">${esc(t.name)}</a><div class="two"><div><h1>${esc(p.name)}</h1><p class="sub">Write your own two sentences, or tap one that’s true and edit it. Ideas come from this player’s scores.</p>
+    ${F.map(([k, l, h]) => `<label class="field" for="f-${k}">${l}<small>${h}</small><textarea id="f-${k}" rows="3" maxlength="600">${esc(p[k])}</textarea></label>${chips(k)}`).join('')}
     <label class="field" for="f-focus">Add a drill to try at home<select id="f-focus"><option value="">No drill</option>${DRILLS.map((d) => `<option value="${d.id}" ${p.focus === d.id ? 'selected' : ''}>${d.name}</option>`).join('')}</select></label>
-    <div class="tools"><button class="btn main" data-do="share">Copy family link</button><button class="btn" data-do="print">Print</button>${nx ? `<a class="btn" href="#player/${t.id}/${nx.id}">Next: ${esc(nx.name)}</a>` : ''}</div>
+    <div class="tools"><button class="btn main" data-do="share">${phone ? 'Send to family' : 'Copy family link'}</button><button class="btn" data-do="print">Print</button>${nx ? `<a class="btn" href="#player/${t.id}/${nx.id}">Next: ${esc(nx.name)}</a>` : ''}</div>
     <p class="sub">The link holds this player’s report only. Anyone who has it can open it, and a sent link doesn’t update, so copy a new one after each check.</p></div><div id="prev"></div></div>`;
   const draw = () => { $('prev').innerHTML = reportHTML(reportData(S.club, t, p)); };
   ['good', 'next', 'focus'].forEach((k) => { $(`f-${k}`).oninput = (e) => { p[k] = e.target.value; p.copied = false; save(); draw(); }; });
   draw();
-  acts.share = async () => { if (await copy(`${base()}report.html#${await pack(reportData(S.club, t, p))}`, `${p.name}’s link is copied. Paste it into a text or email.`)) { p.copied = true; save(); } };
+  acts.idea = (b) => {
+    const k = b.dataset.k, f = $(`f-${k}`);
+    f.value = [f.value.trim(), b.textContent].filter(Boolean).join(' ').slice(0, 600); b.disabled = true;
+    if (k === 'next' && !p.focus) { $('f-focus').value = p.focus = b.dataset.s; }
+    f.dispatchEvent(new Event('input'));
+  };
+  acts.share = async () => {
+    const url = `${base()}report.html#${await pack(reportData(S.club, t, p))}`;
+    if (phone) { try { await navigator.share({ text: `${p.name.split(' ')[0]}’s progress report from ${S.club.name}`, url }); p.copied = true; save(); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (await copy(url, `${p.name}’s link is copied. Paste it into a text or email.`)) { p.copied = true; save(); }
+  };
   acts.print = () => printReports([reportData(S.club, t, p)]);
 }
 
@@ -99,7 +132,7 @@ async function copy(url, done) {
   return true;
 }
 function printReports(list) {
-  const box = document.createElement('div'); box.innerHTML = list.map(reportHTML).join('');
+  const box = document.createElement('div'); box.innerHTML = list.map((r) => reportHTML(r)).join('');
   $('top').hidden = main.hidden = true; document.body.append(box);
   const done = () => { box.remove(); $('top').hidden = main.hidden = false; };
   addEventListener('afterprint', done, { once: true }); print();
@@ -109,7 +142,7 @@ function open(html) { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); }
 function teamForm(t) {
   const first = S.club.sample && !t;
   open(`<form id="tf"><h2>${t ? 'Edit team' : first ? 'Start with your team' : 'Add a team'}</h2>${first ? '<p>This replaces the sample club.</p>' : ''}
-    ${first ? '<label class="field" for="n-club">Club name<input id="n-club" maxlength="60" required></label>' : ''}
+    ${first ? `<label class="field" for="n-club">Club name<input id="n-club" maxlength="60" required value="${esc(myBrand()?.name)}"></label>` : ''}
     <label class="field" for="n-name">Team name<input id="n-name" maxlength="60" required placeholder="14 Blue" value="${esc(t?.name)}"></label>
     <label class="field" for="n-coach">Coach<input id="n-coach" maxlength="60" value="${esc(t?.coach)}"></label>
     <label class="field" for="n-loc">Location <small>Only if your club has more than one.</small><input id="n-loc" maxlength="40" value="${esc(t?.loc)}"></label>
@@ -170,6 +203,7 @@ const acts = {
   send: async (b) => { const t = teamOf(b.dataset.t); await copy(`${base()}app.html#import=${await pack({ k: 'team', club: S.club.name, color: S.club.color, team: t })}`, 'Team link copied. It includes every player’s scores, so send it only to your director.'); },
   printall: (b) => { const t = teamOf(b.dataset.t); printReports(t.players.map((p) => reportData(S.club, t, p))); },
   backup: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `pointiq-backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); },
+  printpage: () => print(),
   restore: () => $('c-file').click(),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) acts[b.dataset.do]?.(b); });
@@ -183,6 +217,7 @@ function render() {
   if (view === 'team' && t) teamView(t);
   else if (view === 'check' && t && CHECKS[+b]) checkView(t, +b);
   else if (view === 'player' && p) playerView(t, p);
+  else if (view === 'season' && S.teams.length) seasonView();
   else clubView();
 }
 $('main').addEventListener('change', (e) => { if (e.target.id === 'loc') { loc = e.target.value; render(); } if (e.target.id === 'sort') { sort = e.target.value; render(); } });

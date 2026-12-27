@@ -195,7 +195,7 @@ const VIEW = {
             <td>${a.email ? `${esc(a.contact || '')} <small>${esc(a.email)}</small>` : `<div class="mini-form"><input id="cn-${a.id}" placeholder="Name"><input id="cr-${a.id}" placeholder="Role"><input id="ce-${a.id}" type="email" placeholder="Email"><button class="btn btn-sm" data-action="add-contact" data-id="${a.id}">Add</button></div>`}</td>
             <td>${['contacted', 'replied'].includes(a.status) ? `<button class="btn btn-sm" data-action="start-deal" data-id="${a.id}">Start deal</button>` : ''}</td></tr>`).join('')}
         </tbody></table></div>` : '<p class="note">No accounts yet — import the starter list below.</p>'}
-        <details><summary>Import accounts (CSV)</summary><p class="note">Columns: name, segment (college-d1, college-d2, college-d3, naia, juco, hs, club), region, website, notes, and optional contact_name, contact_role, contact_email. A starter list of 42 Southern California programs is in <code>go-to-market/target-accounts.csv</code>.</p>
+        <details><summary>Import accounts (CSV)</summary><p class="note">Columns: name, segment (college-d1, college-d2, college-d3, naia, juco, hs, club), region, website, notes, and optional contact_name, contact_role, contact_email.</p>
           <textarea id="acc-csv" rows="6" placeholder="name,segment,region&#10;Westview High School,hs,San Diego"></textarea><button class="btn" data-action="import-csv">Import</button></details>
       </section>`;
   },

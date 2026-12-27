@@ -40,7 +40,7 @@ services:
         sync: false
       - key: STRIPE_PRICE_CLUB_EXTRA_TEAM
         sync: false
-      # --- agents (see go-to-market/OPERATING-MANUAL.md) ---
+      # --- agents ---
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: AGENT_MODEL

@@ -2,7 +2,6 @@ import json
 import sys
 import time
 import types
-from pathlib import Path
 
 import pytest
 
@@ -12,7 +11,8 @@ from pointiq_agents.store import recall
 from pointiq_cloud import db as cloud_db
 from pointiq_cloud.app import create_app
 
-CSV = (Path(__file__).resolve().parents[2] / "go-to-market" / "target-accounts.csv").read_text()
+CSV = "name,segment,region,website,notes\n" + "".join(
+    f"Sample Program {i},{seg},Elsewhere,,\n" for i, seg in enumerate(["college-d1", "college-d2", "college-d3", "club"] * 11)) + "UCLA Women's Volleyball,college-d1,Los Angeles,,SoCal pilot: home program; start here\n"
 
 
 @pytest.fixture()

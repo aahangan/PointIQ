@@ -38,8 +38,6 @@ PointIQ is built to be run by one person. Four agents share one brain:
 
 Each agent has data equity, a blueprint, a schedule and a sensor. Agents only draft; the founder approves in **Agent HQ**, and every edit teaches them the founder's voice.
 
-- [go-to-market/OPERATING-MANUAL.md](go-to-market/OPERATING-MANUAL.md): the daily routine, week-1 launch plan and connections
-- [go-to-market/PLAYBOOK.md](go-to-market/PLAYBOOK.md): painkillers, outreach scripts, objections, onboarding SOP, the 50-pain market research
 - `model/pointiq_agents/`: the agents (19 tests)
 
 ## Tech stack
@@ -72,7 +70,7 @@ python3 tools/serve.py 8080                 # open http://localhost:8080/index.h
 cd model && .venv/bin/python -m pointiq_cloud --port 8000   # open http://localhost:8000
 ```
 
-Deploy with the included `Dockerfile` or `render.yaml` (see [BUSINESS.md](BUSINESS.md) for the go-live checklist).
+Deploy with the included `Dockerfile` or `render.yaml`.
 
 JavaScript tests run at http://localhost:8080/tests/index.html, or with `npm test` on Node 18+.
 
@@ -129,7 +127,7 @@ Details and caveats: [model/README.md](model/README.md), report: [model/reports/
 - **Effect sizes in the player (what-if) model are informed priors, not yet fit to data.** Rotation odds can now be learned from rallies (Model lab), but the coefficients in `LEAGUE.beta` that translate player stats into rotation odds (for example, how much +0.100 hitting efficiency moves side-out) still need re-estimating from a program's own rallies.
 - **The `.dvw` parser is tested against files written to the published DataVolley layout** (the same one the openvolley R/Python packages read), not yet against real VolleyMetrics exports. Validate on a handful of real files before a demo.
 - Recruiting level shifts and reference distributions are starting guesses. A staff should tune them, and a program's own signed-player history can calibrate them.
-- Data lives in the browser (localStorage) with JSON backup/restore. Multi-seat staff sharing needs the hosted backend described in `BUSINESS.md`.
+- Data lives in the browser (localStorage) with JSON backup/restore. Multi-seat staff sharing needs the hosted backend in `model/pointiq_cloud`.
 
 ## Layout
 
@@ -141,6 +139,5 @@ src/app/                       UI: store.js (state), ui.js (charts), main.js (ro
 tests/                         engine.test.js + browser runner + node runner
 tools/serve.py                 no-cache dev server
 model/                         Python: pointiq_model (estimation, Markov, evaluation, model API), pointiq_cloud (accounts, billing, sharing), pointiq_agents (inbox, delivery, marketing, sales)
-go-to-market/                  operating manual, playbook, target accounts
 landing.html, share.html       marketing site and public shared-report page
 ```

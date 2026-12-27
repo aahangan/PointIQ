@@ -5,7 +5,7 @@ from .hq import SCHEDULE
 
 def playbook_markdown() -> str:
     L = ["# PointIQ go-to-market playbook", "",
-         "Generated from `model/pointiq_agents/playbook.py`, the same data equity and blueprints the agents read. Edit that file, then run `python -m pointiq_agents playbook > ../go-to-market/PLAYBOOK.md`.", "",
+         "Generated from `model/pointiq_agents/playbook.py`, the same data equity and blueprints the agents read. Edit that file, then run `python -m pointiq_agents playbook > PLAYBOOK.md`.", "",
          "## 1. The painkiller", "",
          "We sell to people with a migraine, not people who want a vitamin. These are the three problems coaches are **already paying to solve** (with staff hours, analysts or software):", ""]
     for i, p in enumerate(pb.PAINKILLERS, 1):

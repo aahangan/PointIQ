@@ -12,7 +12,7 @@ from pointiq_cloud import db as cloud_db
 from pointiq_cloud.app import create_app
 
 CSV = "name,segment,region,website,notes\n" + "".join(
-    f"Sample Program {i},{seg},Elsewhere,,\n" for i, seg in enumerate(["college-d1", "college-d2", "college-d3", "club"] * 11)) + "UCLA Women's Volleyball,college-d1,Los Angeles,,SoCal pilot: home program; start here\n"
+    f"Sample Program {i},{seg},Elsewhere,,\n" for i, seg in enumerate(["college-d1"] * 20 + ["college-d2"] * 10 + ["college-d3"] * 8 + ["club"] * 6)) + "UCLA Women's Volleyball,college-d1,Los Angeles,,SoCal pilot: home program; start here\n"
 
 
 @pytest.fixture()

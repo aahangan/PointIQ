@@ -162,6 +162,15 @@ export function cleanState(s) {
   return { v: 1, club: { name: text(s.club?.name, 60) || 'My club', color: okColor(s.club?.color), sample: !!s.club?.sample }, teams: s.teams.map(cleanTeam).filter(Boolean) };
 }
 
+// What the app opens with: the saved club, or the sample if nothing readable is saved.
+// An older saved sample had sent reports with no notes, so it is swapped for the current one. Real clubs are never touched.
+export function openSaved(raw) {
+  let s = null;
+  try { s = cleanState(JSON.parse(raw)); } catch { /* not readable */ }
+  const old = s?.club.sample && s.teams.some((t) => t.players.some((p) => p.copied && !p.good && !p.next));
+  return s && !old ? s : sampleClub();
+}
+
 // Share links carry their data after the "#", which browsers never send to a server.
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 export async function pack(obj) {

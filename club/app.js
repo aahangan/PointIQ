@@ -1,16 +1,14 @@
-import { DRILLS, STARTERS, CHECKS, uid, esc, score, touchIn, emptyChecks, firstLast, teamGrowth, isClear, clubSeason, noteSkills, checkDone, parsePlayers, reportData, cleanTeam, cleanState, pack, unpack, seasonNow, niceDate, sampleClub, okColor, inkOn, myBrand } from './core.js';
+import { DRILLS, STARTERS, CHECKS, uid, esc, score, touchIn, emptyChecks, firstLast, teamGrowth, isClear, clubSeason, noteSkills, checkDone, parsePlayers, reportData, cleanTeam, cleanState, openSaved, pack, unpack, seasonNow, niceDate, sampleClub, okColor, inkOn, myBrand } from './core.js';
 import { reportHTML, pips } from './report.js';
-import { teamRow, signed } from './rows.js';
+import { teamRow, signed, siteMenu } from './rows.js';
 
 const KEY = 'pointiq.club.v1';
 const $ = (id) => document.getElementById(id);
 const main = $('main'), dlg = $('dlg');
-let S = load(), drill = 'srv', loc = '', sort = 'growth', warned = false;
+let S = openSaved(readSaved()), drill = 'srv', loc = '', sort = 'growth', warned = false;
 brand();
 
-// An older saved sample had sent reports with no notes, so it is swapped for the current one. Real clubs are never touched.
-const oldSample = (s) => s.club.sample && s.teams.some((t) => t.players.some((p) => p.copied && !p.good && !p.next));
-function load() { try { const s = cleanState(JSON.parse(localStorage.getItem(KEY))); return s && !oldSample(s) ? s : sampleClub(); } catch { return sampleClub(); } }
+function readSaved() { try { return localStorage.getItem(KEY); } catch { return null; } }
 // Someone who put their club's name on the sample report sees it here too.
 function brand() { const b = myBrand(); if (b && S.club.sample) Object.assign(S.club, b); }
 function save() {
@@ -213,7 +211,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-do
 /* ---------- routing ---------- */
 function render() {
   const [view, a, b] = location.hash.slice(1).split('/');
-  $('top').innerHTML = `<div class="bar"><div class="wrap"><a class="logo" href="./">PointIQ</a><span class="club">${esc(S.club.name)}</span><button data-do="club">Club settings</button></div></div>
+  $('top').innerHTML = `${S.club.sample ? siteMenu(['team', 'check', 'player'].includes(view) ? 'coach' : 'director') : ''}<div class="bar"><div class="wrap">${S.club.sample ? '' : '<a class="logo" href="./">PointIQ</a>'}<span class="club">${esc(S.club.name)}</span><button data-do="club">Club settings</button></div></div>
     ${S.club.sample ? '<div class="note"><div class="wrap"><span><b>This is a made-up club.</b> Click anything.</span><button class="btn" data-do="new">Start with my team</button></div></div>' : ''}`;
   const t = teamOf(a), p = t?.players.find((x) => x.id === b);
   if (view === 'team' && t) teamView(t);

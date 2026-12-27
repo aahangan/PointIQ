@@ -69,3 +69,20 @@ test('sent sample reports have notes, and the Spanish report has no English labe
   assert.ok(!/Serving|Passing|Attacking|Defense|Approach|First check|Try at home|Coach /.test(h));
   assert.ok(Object.values(STARTERS).every((x) => x.good.length === 2 && x.next.length === 2));
 });
+test('the menu marks one page and links to all four', async () => {
+  const { siteMenu } = await import('../club/rows.js');
+  for (const on of ['report', 'coach', 'director', 'match']) { const h = siteMenu(on); assert.equal(h.match(/aria-current/g).length, 1); assert.equal(h.match(/<a href/g).length, 4); }
+});
+test('hidden parts stay hidden, so a family never sees the demo box', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../club/club.css', import.meta.url), 'utf8'), /\[hidden\]\{display:none!important\}/);
+});
+test('a saved club comes back after a reload, and only an old sample is replaced', async () => {
+  const { openSaved } = await import('../club/core.js');
+  const c = sampleClub(); c.club = { name: 'Real Club', color: '#123456', sample: false }; c.teams = [c.teams[0]];
+  Object.assign(c.teams[0].players[0], { copied: true, good: '', next: '' });
+  const s = openSaved(JSON.stringify(c)); assert.equal(s.club.name, 'Real Club'); assert.equal(s.teams.length, 1); assert.equal(s.teams[0].players.length, c.teams[0].players.length);
+  const old = sampleClub(); old.teams.length = 2; Object.assign(old.teams[0].players[0], { copied: true, good: '', next: '' });
+  assert.equal(openSaved(JSON.stringify(old)).teams.length, 6);
+  for (const bad of [null, '', '{', '{}']) assert.ok(openSaved(bad).club.sample);
+});

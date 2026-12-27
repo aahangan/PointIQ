@@ -56,7 +56,7 @@ function nav() {
     const v = byId[id];
     const locked = v.feature && !can(v.feature);
     return `<a href="#${id}" class="nav-link${current === id ? ' active' : ''}" ${current === id ? 'aria-current="page"' : ''}>${esc(v.title)}${locked ? '<span class="nav-lock" title="Upgrade to unlock">PRO</span>' : ''}</a>`;
-  }).join('')}</div>`).join('');
+  }).join('')}</div>`).join('') + (cloud.enabled ? '' : '<div class="nav-group"><div class="nav-label">For clubs</div><a href="club/report.html" class="nav-link">Parent reports</a></div>');
   const t = team();
   const trial = org && org.status === 'trialing' && !org.interval ? Math.max(0, Math.ceil((org.period_end * 1000 - Date.now()) / 86400000)) : null;
   document.getElementById('rail').innerHTML = `

@@ -12,16 +12,16 @@ const EN = {
 const ES = {
   loc: 'es-US', checks: ['Primera prueba', 'Mitad de temporada', 'Final'],
   skill: {
-    srv: ['Saque', 'saques dentro', 'Haz 20 saques contra una pared desde 15 pies (4.5 m), apuntando siempre al mismo punto. Cuenta cuántos le dan.'],
-    pas: ['Recepción', 'pases al objetivo', 'Lanza el balón contra una pared y recíbelo 25 veces seguidas. Mantén los brazos quietos un momento después de cada una.'],
-    atk: ['Ataque', 'remates dentro', 'Practica la carrera de ataque sin balón, 10 veces, de lento a rápido. Termina cada una con equilibrio en los dos pies.'],
-    def: ['Defensa', 'defensas jugables', 'Empieza en posición baja. Pide que te rueden balones a la izquierda y a la derecha, y pon los dos pies detrás de cada uno durante 2 minutos.'],
+    srv: ['Saque', 'saques dentro de la cancha', 'Haz 20 saques contra una pared desde 15 pies (4.5 m), apuntando siempre al mismo punto. Cuenta cuántos dan en ese punto.'],
+    pas: ['Recepción', 'recepciones al objetivo', 'Lanza el balón contra una pared y devuélvelo con los antebrazos 25 veces seguidas. Después de cada golpe, mantén los brazos quietos un momento.'],
+    atk: ['Ataque', 'remates dentro de la cancha', 'Practica la carrera de remate sin balón, 10 veces, de lento a rápido. Termina cada una con equilibrio en los dos pies.'],
+    def: ['Defensa', 'defensas jugables', 'Empieza en posición baja. Durante 2 minutos, pide que te rueden balones a la izquierda y a la derecha, y coloca los dos pies detrás de cada balón.'],
   },
-  coach: 'Entrena:', of: 'de', head2: (a, d1, b, d2, of) => (d1 && d2 && d1 !== d2 ? `${a} de ${of} intentos logrados en ${d1}. ${b} en ${d2}.` : `${a} de ${of} intentos logrados al inicio. ${b} ahora.`),
-  first: (n) => `El punto de partida de ${n}`, stand: (n) => `Así va ${n} esta temporada`, none: (n) => `Pronto será la primera prueba de ${n}`, who: 'Este perfil',
+  coach: 'Entrenador(a):', of: 'de', head2: (a, d1, b, d2, of) => (d1 && d2 && d1 !== d2 ? `${a} de ${of} intentos logrados en ${d1}. ${b} en ${d2}.` : `${a} de ${of} intentos logrados al inicio. ${b} ahora.`),
+  first: (n) => `El punto de partida de ${n}`, stand: (n) => `Así va ${n} esta temporada`, none: (n) => `Pronto será la primera prueba de ${n}`, who: 'esta persona',
   jump: (s, a, b) => `Mayor avance: ${s.toLowerCase()}, de ${a} a ${b}.`, tries: 'Diez intentos en cada habilidad.', same: 'Igual',
   touch: 'Alcance de ataque', up: 'subió', k1: 'Primera prueba', k2: 'Avance desde entonces', good: 'Lo que va bien', next: 'Lo que sigue', home: 'Para practicar en casa:',
-  foot: 'Diez intentos son pocos, así que un punto más o menos puede ser casualidad. Mira la temporada, no un solo día.', sample: 'Perfil de ejemplo.',
+  foot: 'Diez intentos son pocos, así que un punto más o menos puede ser casualidad. Mira la temporada, no un solo día.', sample: 'Datos de ejemplo.',
 };
 export const words = (lang) => (lang === 'es' ? ES : EN);
 

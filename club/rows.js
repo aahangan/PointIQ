@@ -1,5 +1,9 @@
 import { esc, teamGrowth, isClear, checkDone, CHECKS } from './core.js';
 
+// The menu across the sample pages. Real family links and real clubs never show it.
+const PLACES = [['report', 'report.html', 'Parent report'], ['coach', 'app.html#team/s0', 'Coach view'], ['director', 'app.html#', 'Director view'], ['match', '../index.html', 'Match tools']];
+export const siteMenu = (on) => `<nav class="menu noprint" aria-label="PointIQ"><a class="logo" href="./">PointIQ</a><div>${PLACES.map(([id, href, label]) => `<a href="${href}"${id === on ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</div></nav>`;
+
 export const signed = (n, d = 1) => (n === null ? '–' : Math.abs(n) < 0.05 ? '0' : `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(d)}`);
 
 // One team on the club page: where it started, where it is now, and how many checks are in.

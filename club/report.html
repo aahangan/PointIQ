@@ -1,29 +1,35 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Player progress report</title><meta property="og:title" content="Player progress report"><meta property="og:description" content="Skills, coach’s notes and what to work on next."><meta property="og:image" content="https://aahangan.github.io/PointIQ/club/preview.png"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..120,400..850&display=swap"><link rel="stylesheet" href="club.css"></head>
 <body class="page">
-<form id="demo" class="mine noprint" hidden><p><b>This is what a family gets.</b> See it with your club’s name and color.</p>
+<div id="menu" hidden></div>
+<form id="demo" class="mine noprint" hidden><p><b>This is one sample report from PointIQ,</b> the kind each family gets. Try it with your club’s name and color.</p>
 <div class="mine-in"><input id="b-name" maxlength="60" placeholder="Your club’s name" aria-label="Your club’s name" autocomplete="organization"><input type="color" id="b-color" aria-label="Your club’s color"></div></form>
 <div id="out"><p>Opening report…</p></div>
 <div id="acts" class="row noprint" hidden><button class="btn" id="lang"></button><button class="btn" id="pic"></button><button class="btn" id="print"></button></div>
 <nav id="more" class="more noprint" hidden><h2>How a coach makes this</h2><p>Count ten tries at each skill on a phone, three times a season. Then write two sentences, or start from an idea based on the player’s scores.</p>
 <a class="btn main" href="app.html#player/s0/t0p7">Finish a report as the coach</a><a class="btn" href="app.html">See all teams as the director</a><a href="./">How PointIQ works</a></nav>
+<section id="also" class="more noprint" hidden><h2>Also in PointIQ: match tools</h2><p>For coaches who keep match stats. It’s a separate app with its own sample team, so you can look around first.</p>
+<ul class="also"><li><a href="../index.html#scout">Scouting report</a><span>Who to serve and who to block in each of their rotations.</span></li><li><a href="../index.html#lineup">Lineup Lab</a><span>Try a serving order or substitution before you run it.</span></li><li><a href="../index.html#match">Match sim</a><span>Your odds of winning against an opponent.</span></li><li><a href="../index.html#live">Live tracker</a><span>Tap who won each rally and watch your odds change.</span></li></ul></section>
 <p id="say" role="status" class="fine"></p>
 <script type="module">
 import { unpack, cleanReport, sampleClub, reportData, myBrand, setBrand } from './core.js';
 import { reportHTML, reportPicture } from './report.js';
+import { siteMenu } from './rows.js';
 const $ = (id) => document.getElementById(id);
 const UI = { en: ['Ver en español', 'Save as a picture', 'Print or save as PDF', 'The coach’s notes stay in the language they were written in.'], es: ['View in English', 'Guardar como imagen', 'Imprimir o guardar en PDF', 'Las notas aparecen en el idioma en que se escribieron.'] };
 let lang = /^es\b/i.test(navigator.language) ? 'es' : 'en', r = null;
 function show() {
   $('acts').hidden = !r;
-  if (!r) { $('out').innerHTML = '<h1>This report link is incomplete</h1><p>Part of it may have been cut off when it was copied. Ask your coach to send it again.</p>'; return; }
   document.documentElement.lang = lang;
+  if (!r) { $('out').innerHTML = lang === 'es' ? '<h1>El enlace del informe está incompleto</h1><p>Es posible que se haya cortado al copiarlo. Pide que te lo envíen de nuevo.</p>' : '<h1>This report link is incomplete</h1><p>Part of it may have been cut off when it was copied. Ask your coach to send it again.</p>'; return; }
   $('out').innerHTML = reportHTML(r, lang);
   [$('lang').textContent, $('pic').textContent, $('print').textContent] = UI[lang];
   document.title = lang === 'es' ? `Informe de progreso de ${r.name}` : `${r.name} progress report`;
 }
 async function load() {
+  $('say').textContent = '';
   const demo = !location.hash.slice(1);
-  $('demo').hidden = $('more').hidden = !demo;
+  $('menu').hidden = $('demo').hidden = $('more').hidden = $('also').hidden = !demo;
+  $('menu').innerHTML = demo ? siteMenu('report') : '';
   if (demo) {
     const s = sampleClub(), b = myBrand();
     Object.assign(s.club, b);
@@ -32,6 +38,7 @@ async function load() {
   } else r = cleanReport(await unpack(location.hash.slice(1)));
   document.body.classList.add('play');
   show();
+  if (r && lang === 'es' && (r.good || r.next)) $('say').textContent = UI.es[3];
 }
 const mine = () => { const n = $('b-name').value.trim(); r.club = n || 'Bayside Volleyball'; r.color = $('b-color').value; setBrand(n, r.color); document.body.classList.remove('play'); show(); };
 $('b-name').oninput = $('b-color').oninput = mine;

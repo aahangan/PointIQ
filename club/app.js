@@ -8,7 +8,9 @@ const main = $('main'), dlg = $('dlg');
 let S = load(), drill = 'srv', loc = '', sort = 'growth', warned = false;
 brand();
 
-function load() { try { return cleanState(JSON.parse(localStorage.getItem(KEY))) || sampleClub(); } catch { return sampleClub(); } }
+// An older saved sample had sent reports with no notes, so it is swapped for the current one. Real clubs are never touched.
+const oldSample = (s) => s.club.sample && s.teams.some((t) => t.players.some((p) => p.copied && !p.good && !p.next));
+function load() { try { const s = cleanState(JSON.parse(localStorage.getItem(KEY))); return s && !oldSample(s) ? s : sampleClub(); } catch { return sampleClub(); } }
 // Someone who put their club's name on the sample report sees it here too.
 function brand() { const b = myBrand(); if (b && S.club.sample) Object.assign(S.club, b); }
 function save() {
